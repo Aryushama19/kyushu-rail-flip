@@ -28,7 +28,7 @@ test('JR九州公式へのリンクは駅別の一覧を残し、JRの経路と�
         assert.equal(links.href,list);
       }else{
         assert.ok(links.href.startsWith(base+'dep.cgi/'+id));
-        assert.match(links.href,/0[0-6]\/\?d=20261214#spContainer$/);
+        assert.match(links.href,/0[0-6]\/\?d=20261214#ttl_list$/);
         stations.add(station);
         count++;
       }
@@ -62,7 +62,7 @@ test('博多・大分の種別別ページと、同じ区間を通る別路線�
     ['hakata-oita','小倉',1,'特急','2815503'],
     ['hitahiko','小倉',1,'普通','2815504'],
     ['kagoshima','八代',-1,'普通','2872700']
-  ])assert.equal(get(line,name,dir,kind).href,base+'dep.cgi/'+key+'/?d=20261214#spContainer');
+  ])assert.equal(get(line,name,dir,kind).href,base+'dep.cgi/'+key+'/?d=20261214#ttl_list');
 });
 
 test('日付の妥当性と日本時間の4時切替。範囲外は公式の初期日を表示',()=>{
@@ -71,6 +71,6 @@ test('日付の妥当性と日本時間の4時切替。範囲外は公式の初�
   assert.equal(day('2026-12-12',Date.parse('2026-12-13T04:00:00+09:00')).date,undefined);
   assert.equal(day('2027-02-28').date,'2027-02-28');
   for(const invalid of ['2026-12-12','2027-02-29','2027-03-01','2026-12-13&x=1','']){
-    assert.equal(day(invalid).href,base+'dep.cgi/2890301/#spContainer');
+    assert.equal(day(invalid).href,base+'dep.cgi/2890301/#ttl_list');
   }
 });

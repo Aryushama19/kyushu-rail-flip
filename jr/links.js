@@ -627,7 +627,7 @@
     const suffix=!split?'':kind==='特急'?'e':['普通','快速','区快'].includes(kind)?'l':'';
     const day=serviceDate(date,now);
     if(day)links.date=date;
-    links.href=base+'dep.cgi/'+key+suffix+'/'+(day?'?d='+day:'')+'#spContainer';
+    links.href=base+'dep.cgi/'+key+suffix+'/'+(day?'?d='+day:'')+'#ttl_list';
     return links;
   };
 })();
