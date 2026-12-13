@@ -6,6 +6,7 @@
   const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
   const service=t=>[t.name,t.number?t.number+'号':''].join('');
   const minimum=ctx=>ctx.point[0]==='武雄温泉'?3:5;
+  const preferences=new WeakMap();
   const $=id=>document.getElementById(id);
   let cache;
 
@@ -48,7 +49,7 @@
       minute=Math.floor(clock.minute)+travel;
       reason=travel?'速度から推定':'現在時刻基準';
     }
-    return {minute,reason,source};
+    return {minute,reason,source,arrival:minute===scheduled&&pair?.[0]!=null&&!source?.estimated};
   }
   function backwards(ctx,group,entry){
     const stops=group.route.stations;
@@ -69,6 +70,8 @@
         const {trip:t,index:i,time}=entry,s=t.stops[i],wait=time-ref.minute;
         const walk=s[0]!==point[0];
         if(!Number.isFinite(time)||wait<gap||wait>120||!t.stops[i+1]||!Transfers.together(point,s))continue;
+        // Never infer a same-minute interchange from a walk or a frequency estimate.
+        if(wait===0&&(walk||t.estimated))continue;
         if(ref.source&&ref.source.id===t.id&&ref.source.routeId===t.routeId)continue;
         if(!ref.source&&ctx.journey.number&&service(t)===service(ctx.journey))continue;
         const line=Transfers.line(group.imported?t.line:group.route.name);
@@ -80,23 +83,37 @@
           reverse:same&&backwards(ctx,group,entry),station:s[0]});
       }
     }
-    return [...found.values()].filter(r=>!r.reverse).sort((a,b)=>a.wait-b.wait||a.walk-b.walk);
+    return [...found.values()].filter(r=>!r.reverse).sort((a,b)=>a.wait-b.wait||a.walk-b.walk||b.same-a.same);
+  }
+  function search(ctx,data,ref){
+    const rows=candidates(ctx,data,ref,0);
+    // A same-line continuation can leave in the very minute the train arrives.
+    // Do not lower the normal buffer for unrelated platforms or estimated times.
+    const isContinuation=r=>ctx.terminal&&ref.arrival&&r.same&&!r.walk&&!r.entry.trip.estimated;
+    const normal=minimum(ctx),gap=preferences.get(ctx.journey);
+    const auto=Math.min(normal,rows.find(isContinuation)?.wait??normal);
+    return {auto,rows:rows.filter(r=>gap!=null?r.wait>=gap:r.wait>=normal||isContinuation(r))};
   }
   function preview(ctx,rows){
     // Keep the compact board focused on rail connections. A change of
     // boarding stop needs the full name and walking note in the list.
-    const options=rows.filter(r=>!r.walk&&(!r.same||ctx.terminal)&&!r.entry.trip.estimated);
+    const options=rows.filter(r=>!r.walk&&(!r.same||ctx.terminal||r.wait===0)&&!r.entry.trip.estimated);
     const first=options[0];
     if(!first)return [];
-    const second=options.find(r=>r.line!==first.line)||options.find(r=>r.entry.trip.destination!==first.entry.trip.destination)||options[1];
-    return [first,second].filter(Boolean).map(({entry:{time,trip:t},line})=>({
-      time:hm(time),kind:t.kind,service:service(t)||line,destination:t.destination
+    // Keep the earliest departure, but also show a connecting limited express
+    // (e.g. Sonic / Nichirin at Oita) if a local train leaves just before it.
+    const express=ctx.terminal&&ctx.journey.kind==='特急'&&
+      options.find(r=>r.same&&r.entry.trip.kind==='特急'&&r.wait<=15);
+    const second=express&&express!==first?express:
+      options.find(r=>r.line!==first.line)||options.find(r=>r.entry.trip.destination!==first.entry.trip.destination)||options[1];
+    return [first,second].filter(Boolean).map(({entry:{time,trip:t},line,wait})=>({
+      time:hm(time),kind:t.kind,service:service(t)||line,destination:t.destination,wait
     }));
   }
   async function board(ctx){
     const {data,clock}=await timetable(ctx);
     const ref=reference(ctx,data,clock);
-    return preview(ctx,candidates(ctx,data,ref,minimum(ctx)));
+    return preview(ctx,search(ctx,data,ref).rows);
   }
 
   function row(r,show){
@@ -108,7 +125,8 @@
       '<svg aria-hidden="true"><use href="#down"/></svg>';
     const [stamp,info]=button.children;
     stamp.firstChild.textContent=hm(time);
-    stamp.lastChild.textContent=wait+'分後';
+    button.classList.toggle('sameMinute',wait===0);
+    stamp.lastChild.textContent=wait===0?'0分':wait+'分後';
     info.firstChild.firstChild.textContent=t.kind;
     const route=info.firstChild.lastChild;
     route.textContent=line;
@@ -123,8 +141,9 @@
     return button;
   }
 
-  function open(stops){
-    let pos=0,gap=minimum(stops[0]),fixedGap=false,chosenLine='',custom=null;
+  function open(stops,onGapChange){
+    let pos=0,chosenLine='',custom=null;
+    const journey=stops[0].journey;
     function show(scroll=0){
       present('乗継案内',`<section id="connectionSheet">
         <div class="connControls">
@@ -141,8 +160,9 @@
       const station=$('connStation'),min=$('connGap'),line=$('connLine'),time=$('connTime'),note=$('connNote'),list=$('connList');
       stops.forEach(({point},i)=>station.add(new Option(point[0],i)));
       station.value=String(pos);
-      for(const n of [1,2,3,5,10,15,20,30])min.add(new Option(n+'分以上',n));
-      min.value=String(gap);
+      min.add(new Option('自動','auto'));
+      for(const n of [0,1,2,3,5,10,15,20,30])min.add(new Option(n+'分以上',n));
+      min.value=String(preferences.get(journey)??'auto');
       let request=0;
       async function draw(top=0){
         const ctx=stops[pos],id=++request;
@@ -155,13 +175,14 @@
           const {data,clock}=await timetable(ctx);
           if(id!==request||!list.isConnected||!$('modal').open)return;
           const ref=reference(ctx,data,clock);
-          if(custom!==null){ref.minute=custom;ref.reason='指定時刻'}
+          if(custom!==null){ref.minute=custom;ref.reason='指定時刻';ref.arrival=false}
           const dt=new Date(data.date+'T00:00Z');
           $('connDate').textContent=(dt.getUTCMonth()+1)+'月'+dt.getUTCDate()+'日（'+'日月火水木金土'[dt.getUTCDay()]+'）';
           $('connBasis').textContent=(ref.minute>=1440?'翌日 ':'')+ref.reason;
           time.value=hm(ref.minute%1440);
           $('connHM').textContent=time.value;
-          const rows=candidates(ctx,data,ref,gap);
+          const {rows,auto}=search(ctx,data,ref);
+          min.options[0].textContent='自動・'+auto+'分';
           const lines=[...new Set(rows.map(r=>r.line))];
           line.replaceChildren(new Option('すべての路線',''));
           for(const name of lines)line.add(new Option(name,name));
@@ -169,6 +190,7 @@
           line.value=chosenLine;line.hidden=lines.length<2;
           const filtered=rows.filter(r=>!chosenLine||r.line===chosenLine);
           note.textContent=filtered.length?'時刻表の候補　'+filtered.length+'本（2時間以内）':'条件に合う列車が2時間以内の収録時刻表にありません。';
+          if(filtered.some(r=>r.wait===0))note.textContent+='　0分は基準時刻と同じ分の発車です。接続は駅でご確認ください。';
           if(typeof JRLocal!=='undefined'&&!JRLocal.status(data.date))note.textContent+='　JRの普通・快速は一部のみです。';
           const items=document.createDocumentFragment();
           for(const r of filtered)items.append(row(r,()=>{
@@ -181,8 +203,13 @@
           if(id===request&&list.isConnected)note.textContent='時刻表を読み込めませんでした。駅別時刻表からも確認できます。';
         }
       }
-      station.onchange=()=>{pos=+station.value;if(!fixedGap)gap=minimum(stops[pos]);min.value=String(gap);custom=null;chosenLine='';draw()};
-      min.onchange=()=>{fixedGap=true;gap=+min.value;draw()};
+      station.onchange=()=>{pos=+station.value;custom=null;chosenLine='';draw()};
+      min.onchange=()=>{
+        if(min.value==='auto')preferences.delete(journey);
+        else preferences.set(journey,+min.value);
+        onGapChange?.();
+        draw();
+      };
       line.onchange=()=>{chosenLine=line.value;draw()};
       time.onchange=()=>{
         const value=time.valueAsNumber/60000;
@@ -193,5 +220,5 @@
     }
     show();
   }
-  window.Onward={open,board,prepare,reference,candidates,preview};
+  window.Onward={open,board,prepare,reference,candidates,search,preview};
 })();

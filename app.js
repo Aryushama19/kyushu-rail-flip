@@ -400,7 +400,7 @@ function connectionContext(index){
 $('onward').onclick=()=>{
   const state=nav.status(km,speed);
   const first=mode==='gps'&&(!lastFix||badGPS)?1:Math.max(1,state.next);
-  Onward.open(stops.slice(first).map((_,i)=>connectionContext(first+i)));
+  Onward.open(stops.slice(first).map((_,i)=>connectionContext(first+i)),transfers.refresh);
 };
 $('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0],journey.selectedDirection,journey.date);
 const normalize=s=>s.normalize('NFKC').replace(/[ 　・()]/g,'');
@@ -447,7 +447,7 @@ function pathForSearch(trip){
 window.chooseTrip=(trip,stopIndex,ride)=>{
   const gps=mode==='gps'||!!ride;
   const path=railPath(trip);
-  const schedule={id:trip.id,routeId:trip.routeId,times:trip.stops.slice(stopIndex).map(s=>[s[3],s[4]])};
+  const schedule={id:trip.id,routeId:trip.routeId,estimated:!!trip.estimated,times:trip.stops.slice(stopIndex).map(s=>[s[3],s[4]])};
   if(path){
     const indices=path.indices.slice(stopIndex);
     const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
@@ -480,8 +480,9 @@ $('about').onclick=()=>{
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
-  <p>乗換駅で「まもなく」になると、時計と速度の上に乗換案内が出ます。「非表示」でその駅の案内を閉じられます。乗換先が5路線以上の駅では4秒ごとに表示が切り替わります。路線名を押すと手動でページを送れます。</p>
-  <p>液晶の「乗継案内」には、収録時刻表から発車候補を最大2本表示します。画面下の「乗継」では、先の停車駅・乗継時間・路線を選べます。表示時刻を押すと検索の基準時刻を変更できます。列車を押して停車駅を確認し、「この列車を選択」で次の案内を開始できます。遅れや移動時間は反映されません。</p>
+  <p>乗換駅で「まもなく」になると、時計と速度の上に白い液晶が出ます。上段は乗換路線、下段は乗継候補の発車時刻・列車・行先・待ち時間です。複数のページがあるときは4秒ごとに切り替わります。液晶を押すと手動でページを送れます。「非表示」でその駅の案内を閉じられます。</p>
+  <p>赤い「0分」は同じ分の発車です。終点で同じ路線を先へ進む列車は短い乗継も自動表示します。画面下の「乗継」で「乗継時間」を「0分以上」にすると、他路線の同時刻発も候補に含めます。遅れやホーム間の移動時間は反映されません。接続は駅でご確認ください。</p>
+  <p>「乗継」では先の停車駅や路線を選べます。時刻を押すと検索の基準時刻を変更できます。列車を押して停車駅を確認し、「この列車を選択」で次の案内を開始できます。</p>
   <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の距離計の駅名を押すと、乗車区間の前方にある駅を指定できます。「全国の駅」から選ぶと直線距離を表示します。</p>
   <p>すべての駅名欄に同じ駅名札を収録しています。車内表示は前方向に進み、長い切り替えは早送りします。「駅名フリップ」では全札を1枚ずつ確認できます。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>
   <h3>デモ走行</h3>

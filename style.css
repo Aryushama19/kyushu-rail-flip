@@ -323,7 +323,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 #transferPanel button{border:0;min-width:0;padding:0;letter-spacing:0;color:inherit}
 #transferPanel button:focus-visible{outline:2px solid #03adff;outline-offset:-2px}
 #transferPages{display:grid;position:relative;grid-template:100% / 100%;align-items:stretch;height:100%;text-align:left;gap:0;opacity:1}
-#transferPages:not(:disabled):hover{background:#1357970a}
+#transferPages:not(:disabled):hover{background-color:#1357970a}
 #transferPages:active{transform:none}
 #transferLines{display:grid;grid-template-columns:repeat(var(--columns),minmax(max-content,1fr));
   grid-auto-rows:1fr;column-gap:2.5cqw;margin-inline:2.1cqw;
@@ -376,12 +376,15 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
   #transferLines>span>svg{width:1.06em;height:1.06em}
 }
 
-/* The second LCD page and the full connections board. */
+/* On a shared screen the top row always shows routes, the bottom row a departure. */
+#transferPages.combined{grid-template-rows:1fr 1fr;background:linear-gradient(#b0c5d7,#b0c5d7) center / 96% 1px no-repeat}
+#transferPages.combined #transferDots{bottom:50%;transform:translateY(50%)}
+#transferSub:empty{display:none}
 #onward{color:var(--gold);border-color:#766348}
 #onward:hover{background:#3a3325}
 #transferServices{display:grid;grid-auto-rows:1fr;align-content:stretch;margin-inline:1.4cqw;min-width:0}
 #transferServices>span{
-  display:grid;grid-template-columns:3.05em 3.4em minmax(0,1fr) minmax(0,1fr);align-items:center;
+  display:grid;grid-template-columns:3.05em 3.4em minmax(0,1fr) minmax(0,1fr) 3.1em;align-items:center;
   gap:.65em;font-size:2.04cqw;font-weight:700;line-height:1.15;
 }
 #transferServices>span+span{border-top:1px solid #a9c0d5}
@@ -389,6 +392,10 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 #transferServices b,.connTrain b{background:var(--plate,#334657);color:var(--plate-ink,#fff);font-size:.88em;line-height:1.32;text-align:center;box-shadow:inset 0 0 0 1px #001c3b21}
 #transferServices em,#transferServices span span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #transferServices em{font-style:normal;font-weight:900;text-align:right}
+#transferServices small{padding:.2em 0;text-align:center;background:#deebf6;color:#184467;font-size:.86em;font-weight:800;line-height:1.15}
+#transferServices .sameMinute small,#connList .sameMinute .connTime{background:#b22236;color:#fff}
+#connList .sameMinute .connTime small{color:#fff;font-weight:800}
+#connList .sameMinute .connTime small:after{content:' 同時刻';font-size:.9em}
 #transferTitle{font-weight:inherit}
 #connectionSheet .connControls{display:grid;gap:.8em;grid-template-columns:minmax(0,1fr) 8.3em}
 .connControls label{margin-bottom:.65em}
@@ -424,7 +431,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .connTrain strong{font-size:1.11em;font-weight:800}
 #connectionSheet>p:last-of-type{margin-top:1em}
 @media(max-width:760px) and (orientation:portrait),(max-width:479px){
-  #transferServices>span{font-size:3.45cqw;gap:.34em;grid-template-columns:3.05em 3.4em minmax(0,1fr) var(--dest-size)}
+  #transferServices>span{font-size:3.34cqw;gap:.28em;grid-template-columns:3em 3.14em minmax(0,1fr) var(--dest-size) 2.9em}
   #transferServices b{font-size:.92em}
   #transferServices strong{font-size:1.15em}
   #transferServices{margin-inline:1.55cqw}
@@ -440,5 +447,6 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 }
 @media(orientation:landscape) and (max-height:630px) and (min-width:480px){
   #onward svg,#advance span{display:none}
-  #transferServices>span{font-size:2.34cqw;gap:.3em}
+  #transferServices>span{font-size:2.29cqw;gap:.3em}
+  #transferPages.combined #transferDots{bottom:auto;transform:none}
 }

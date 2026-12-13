@@ -97,41 +97,57 @@
     const hide=document.getElementById('hideTransfer');
     const services=document.getElementById('transferServices');
     const title=document.getElementById('transferTitle'),sub=document.getElementById('transferSub');
-    let current=null,dismissed=null,timer=null,page=0,pages=[],trains=[],generation=0,refresh=null,manual=false;
+    let current=null,dismissed=null,timer=null,page=0,pages=[],generation=0,refresh=null,manual=false;
+    let reload=null;
     function close(){
       clearInterval(timer);
       clearInterval(refresh);generation++;
-      current=null;
+      reload=null;current=null;
       panel.inert=true;
       panel.setAttribute('aria-hidden','true');
       panel.classList.remove('visible');
     }
+    // Both rows stay in view on every page. Page turns change only the
+    // contents of the rows, never between a line-only and a train-only page.
+    function layout(names,trains){
+      const groups=[];
+      for(let i=0;i<names.length;){
+        let size=trains.length?2:4;
+        if(trains.length&&names[i+1]&&names[i].length+names[i+1].length>13)size=1;
+        groups.push(names.slice(i,i+size));
+        i+=size;
+      }
+      if(!groups.length)return trains.length?[{names:[],trains}]:[];
+      return Array.from({length:Math.max(groups.length,trains.length)},(_,i)=>({
+        names:groups[i%groups.length],
+        trains:trains.length?[trains[i%trains.length]]:[]
+      }));
+    }
     function render(){
-      const names=pages[page];
-      const count=pages.length+Number(trains.length>0);
-      title.textContent=names?'乗換案内':'乗継案内';
-      sub.textContent=names?'Transfers':'Trains';
+      const {names,trains}=pages[page],count=pages.length;
+      const combined=!!(names.length&&trains.length);
+      title.textContent=combined?'乗換・乗継':names.length?'乗換案内':'乗継案内';
+      sub.textContent=combined?'':names.length?'Transfers':'Trains';
       panel.setAttribute('aria-label',station.textContent+'の'+title.textContent);
-      lines.hidden=!names;services.hidden=!!names;
+      next.classList.toggle('combined',combined);
+      lines.hidden=!names.length;services.hidden=!trains.length;
       next.disabled=count<2;
       if(dots.children.length!==(next.disabled?0:count)){
         dots.replaceChildren(...(next.disabled?[]:Array.from({length:count},()=>document.createElement('i'))));
       }
       for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('active',i===page);
-      const text=names?names.join('、'):trains.map(t=>t.time+'発 '+t.kind+' '+t.service+' '+t.destination+'行').join('、');
+      const text=[...names,...trains.map(t=>t.time+'発 '+t.kind+' '+t.service+' '+t.destination+'行 乗継'+t.wait+'分')].join('、');
       next.setAttribute('aria-label',text+(count>1?'。次のページを表示 '+(page+1)+'/'+count:''));
-      if(!names){
-        services.replaceChildren(...trains.map(t=>{
-          const row=document.createElement('span');
-          row.dataset.kind=t.kind;
-          row.style.setProperty('--dest-size',Math.max(4,Math.min(7.6,t.destination.length+1.5))+'em');
-          row.innerHTML='<strong></strong><b></b><span></span><em></em>';
-          [t.time,t.kind,t.service,t.destination+' 行'].forEach((v,i)=>row.children[i].textContent=v);
-          return row;
-        }));
-        return;
-      }
-      // Long pairs (e.g. the two 平成筑豊鉄道 lines) fit best as two rows.
+      services.replaceChildren(...trains.map(t=>{
+        const row=document.createElement('span');
+        row.dataset.kind=t.kind;
+        row.classList.toggle('sameMinute',t.wait===0);
+        row.style.setProperty('--dest-size',Math.max(3.5,Math.min(7,t.destination.length+1.4))+'em');
+        row.innerHTML='<strong></strong><b></b><span></span><em></em><small></small>';
+        [t.time,t.kind,t.service,t.destination+' 行',t.wait+'分'].forEach((v,i)=>row.children[i].textContent=v);
+        return row;
+      }));
+      if(!names.length){lines.replaceChildren();return}
       const cols=names.length===1||names.length===2&&names.join('').length>13?1:2;
       const lengths=Array(cols).fill(0);
       const chips=names.map((name,i)=>{
@@ -152,7 +168,7 @@
       lines.classList.toggle('twoRows',names.length>cols);
       lines.replaceChildren(...chips);
     }
-    function advance(){page=(page+1)%(pages.length+Number(trains.length>0));render()}
+    function advance(){page=(page+1)%pages.length;render()}
     next.onclick=()=>{manual=true;clearInterval(timer);advance()};
     hide.onclick=()=>{dismissed=current;close()};
     function show(index,point,names,context){
@@ -165,15 +181,16 @@
       roman.classList.toggle('long',name.length*2.6+reading.length>16);
       roman.style.setProperty('--letters',Math.max(1,reading.length));
       station.style.setProperty('--chars',name.length);
-      manual=false;page=0;pages=[];trains=[];
-      for(let i=0;i<names.length;i+=4)pages.push(names.slice(i,i+4));
+      manual=false;page=0;pages=layout(names,[]);
       function display(){
         clearInterval(timer);
-        if(!pages.length&&!trains.length){
+        if(!pages.length){
+          services.replaceChildren();
+          services.hidden=true;
           panel.inert=true;panel.setAttribute('aria-hidden','true');panel.classList.remove('visible');
           return;
         }
-        if(page>=pages.length&&!trains.length)page=0;
+        if(page>=pages.length)page=0;
         render();
         if(!manual&&!next.disabled)timer=setInterval(advance,4000);
         panel.inert=false;panel.setAttribute('aria-hidden','false');
@@ -181,19 +198,21 @@
       }
       if(pages.length)display();
       if(!context)return;
-      const id=++generation;
-      async function updateTrains(){
-        const ctx=context();
-        const results=await Onward.board(ctx).catch(()=>[]);
+      async function updateTrains(restart=false){
+        const id=++generation;
+        const results=await Onward.board(context()).catch(()=>[]);
         if(generation!==id)return;
-        trains=results;
+        if(restart)page=0;
+        pages=layout(names,results);
         display();
       }
+      reload=()=>updateTrains(true);
       updateTrains();
       if(context().gps)refresh=setInterval(updateTrains,30000);
     }
     return {
       reset(){close();dismissed=null},
+      refresh(){reload?.()},
       update(state,unknown,route,stops,lineAt,through,connectionContext){
         const i=stops[state.next];
         // Latch the approach through braking and dwell, even if the
@@ -205,7 +224,8 @@
         else if(through&&route.stations[i][0]==='姪浜')riding.push('筑肥線');
         const names=connections(route.stations[i],riding);
         const context=connectionContext&&(()=>connectionContext(state.next));
-        if(names.length||state.terminal&&!through&&context?.().journey.schedule)show(i,route.stations[i],names,context);
+        const trip=state.terminal&&!through&&context?.().journey;
+        if(names.length||trip&&(trip.schedule||trip.name&&trip.number))show(i,route.stations[i],names,context);
         else current=i;
       }
     };

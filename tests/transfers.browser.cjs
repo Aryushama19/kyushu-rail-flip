@@ -14,6 +14,7 @@ const {chromium}=require('playwright');
     page.setDefaultTimeout(6500);
     await page.route('https://**/*',r=>r.abort());
     await page.addInitScript(()=>{
+      Date.now=()=>Date.parse('2026-12-13T08:10:00+09:00');
       Object.defineProperty(navigator,'permissions',{value:{query:async()=>({state:'prompt'})}});
       Object.defineProperty(navigator,'geolocation',{value:{
         watchPosition(ok,fail){window.fix=ok;window.lost=()=>fail({code:2});return 7},
@@ -34,17 +35,21 @@ const {chromium}=require('playwright');
     assert.equal(await read('phase'),'まもなく');
     assert.ok(+await read('nextkm')>3);
     assert.equal(await page.textContent('#transferRoman'),'KUMAMOTO');
-    assert.equal(await page.locator('#transferLines span').count(),4);
-    assert.equal(await page.locator('#transferLines svg').count(),4);
+    await page.waitForSelector('#transferPages.combined');
+    assert.equal(await page.textContent('#transferTitle'),'乗換・乗継');
+    assert.equal(await page.locator('#transferLines span').count(),2);
+    assert.equal(await page.locator('#transferLines svg').count(),2);
+    assert.ok(await page.locator('#transferServices').isVisible());
     for(const [width,height] of [[320,568],[390,844],[568,320],[1366,900]]){
       await page.setViewportSize({width,height});
       const fits=await page.evaluate(()=>{
         const box=id=>document.querySelector(id).getBoundingClientRect();
         const p=box('#transferPanel'),h=box('#hideTransfer'),m=box('.console'),lcd=box('.transferScreen');
-        const head=box('.transferHeading'),list=box('#transferPages');
+        const head=box('.transferHeading'),list=box('#transferPages'),trains=box('#transferServices');
         return p.top<=m.top+.5&&p.bottom>=m.bottom-.5&&lcd.right<h.left&&h.right<=p.right&&
           p.top>=box('.distances').bottom&&p.bottom<=box('.toolbar').top&&
           (list.left>=head.right-.5||list.top>=head.bottom-.5)&&
+          box('#transferLines').bottom<=trains.top+.5&&trains.height>0&&trains.bottom<=list.bottom+.5&&
           [...document.querySelectorAll('#transferLines > span')].every(s=>{
             const b=s.getBoundingClientRect();
             return b.left>=list.left&&b.right<=list.right&&b.top>=list.top-.5&&b.bottom<=list.bottom+.5&&
@@ -86,15 +91,13 @@ const {chromium}=require('playwright');
       document.getElementById('pauseBtn').click();
     });
     await step();await at('博多');
-    await page.waitForSelector('#transferLines span:has-text("地下鉄七隈線")');
+    await page.waitForSelector('#transferPages.combined');
+    await page.waitForSelector('#transferLines span:has-text("地下鉄七隈線")',{timeout:12000});
+    assert.ok(await page.locator('#transferServices').isVisible());
     await page.tap('#transferPages');
-    // With onward departures a third page follows the two sets of line names.
-    if(await page.locator('#transferServices').isVisible()){
-      assert.equal(await page.textContent('#transferTitle'),'乗継案内');
-      await page.tap('#transferPages');
-    }
-    assert.equal(await page.textContent('#transferTitle'),'乗換案内');
-    assert.equal(await page.locator('#transferLines span').count(),4);
+    assert.equal(await page.textContent('#transferTitle'),'乗換・乗継');
+    assert.equal(await page.locator('#transferLines span').count(),2);
+    assert.ok(await page.locator('#transferServices').isVisible());
     await step();await at('博多');
     await page.tap('#hideTransfer');await at(null);
     assert.deepEqual(errors,[]);

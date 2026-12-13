@@ -48,7 +48,42 @@ const {chromium}=require('playwright');
     await page.click('#ttChoose');
     assert.equal(await page.locator('#dest').getAttribute('data-value'),'長崎');
     assert.equal(await page.locator('#service').getAttribute('data-value'),'かもめ');
+
+    const approach=async(id,testArrival=null)=>{
+      await page.evaluate(([id,arrival])=>{
+        const date='2026-12-13';
+        const trip=structuredClone(JRRail.trips(date).find(t=>t.id===id));
+        // A synthetic inbound train for an exact-minute connection.
+        if(arrival!=null){
+          trip.id='test-inbound';trip.name='';trip.number='';
+          trip.stops.at(-1)[3]=arrival;
+        }
+        chooseTrip({...trip,date},trip.stops.length-2);
+        document.getElementById('pauseBtn').click();
+        document.getElementById('advance').click();
+      },[id,testArrival]);
+      await page.waitForSelector('#transferPages.combined');
+      assert.equal(await page.textContent('#transferAt'),'大分');
+      assert.equal(await page.textContent('#transferLines'),'久大本線豊肥本線');
+    };
+    await approach('jr-east-kyushu-1-6');
+    assert.match(await page.textContent('#transferServices'),/11:11特急ソニック24号博多 行1分/);
+    await approach('jr-east-kyushu-0-37');
+    assert.match(await page.textContent('#transferServices'),/18:07特急にちりん15号南宮崎 行2分/);
+    await approach('jr-east-kyushu-1-6',11*60+11);
+    await page.waitForSelector('#transferServices .sameMinute');
+    assert.equal(await page.textContent('#transferServices small'),'0分');
+    await page.click('#onward');
+    await page.waitForSelector('.connectionRow.sameMinute');
+    assert.match(await first.textContent(),/11:110分.*ソニック24号/);
+    await page.selectOption('#connGap','5');
+    await page.waitForFunction(()=>!document.querySelector('.sameMinute'));
+    await page.selectOption('#connGap','0');
+    await page.waitForSelector('.connectionRow.sameMinute');
+    await page.click('#closeBtn');
+    await page.waitForSelector('#transferServices .sameMinute');
+    assert.ok(await page.locator('#transferLines').isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Onward call times, station selection, 武雄温泉 transfer, buffer, trip details and boarding passed.');
+    console.log('Onward call times, station selection, 武雄温泉, 大分, shared LCD, zero-minute connections and boarding passed.');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
