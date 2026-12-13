@@ -257,13 +257,13 @@ function exampleTrip(p,station,dir){
   if(indices.includes(from)&&end(indices)!==from)indices=indices.slice(indices.indexOf(from));
   return {id:p.id,start:indices[0],finish:end(indices),indices,kind:p.kind,name:p.name,number:''};
 }
-window.editStationTrip=(id,station,dir,p)=>{
-  if(p){editJourney(exampleTrip(p,station,dir),true);return}
+window.editStationTrip=(id,station,dir,p,date)=>{
+  if(p){editJourney({...exampleTrip(p,station,dir),date},true);return}
   const base=findRoute(id);
   const start=base.stations.findIndex(s=>s[0]===station);
   const finish=(dir<0&&start>0)||start===base.stations.length-1?0:base.stations.length-1;
   const [kind,name]=profiles[id]||['普通',''];
-  editJourney({id,start:Math.max(0,start),finish,kind,name,number:''});
+  editJourney({id,start:Math.max(0,start),finish,kind,name,number:'',date});
 };
 function editJourney(now=journey,exampleSelected=false){
   const groups=new Map();
@@ -291,6 +291,7 @@ function editJourney(now=journey,exampleSelected=false){
     <label>号数<input type="text" inputmode="numeric" id="no" pattern="[0-9０-９]{1,4}" value="${esc(now.number)}" maxlength="4" placeholder="任意"></label>
   </div>
   <details id="stoplist"><summary id="stopcount">停車駅を編集</summary><div class="inline"><button id="all" type="button">全駅に停車</button><button id="none" type="button">途中駅を通過</button></div><div id="checks" class="checks"></div></details>
+  <div id="editOfficial"></div>
   <p id="infoText" class="notice"></p>
   <div class="formfoot"><button type="button" id="reset">初期デモ</button><button type="submit" class="primary" id="apply">この列車に設定</button></div>
   </form>`);
@@ -302,6 +303,8 @@ function editJourney(now=journey,exampleSelected=false){
   };
   const selected=()=>Array.from($('checks').querySelectorAll('input:checked'),n=>Number(n.value));
   function updateSummary(){
+    window.renderOfficial($('editOfficial'),{line:base.id,station:base.stations[+a.value][0],
+      direction:Math.sign(+b.value- +a.value),date:now.date},kind.value);
     $('apply').disabled=a.value===b.value;
     $('finishLabel').textContent=base===now.custom&&now.through&&+b.value===now.finish?'案内区間の末端':'行先';
     $('stopcount').textContent='停車駅を編集（'+selected().length+'駅）';
@@ -448,6 +451,8 @@ $('about').onclick=()=>{
   <h3>精度と収録範囲</h3>
   <p>距離は線路形状に沿った概算です。線路情報がない区間と汎用GTFSは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
   <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの普通・快速・新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。</p>
+  <h3>JR九州の公式時刻表</h3>
+  <p>「駅別時刻表」「停車駅と時刻」「列車設定」の「JR九州 公式時刻表」で公式サイトを開けます。日付・方面を確認し、発車時刻を押すと列車の詳細が表示されます。「戻る」で入力中の画面に戻ります。表示できないときは「別窓 ↗」をお試しください。公式サイトの閲覧には通信が必要です。</p>
   <h3>JRの普通・快速</h3>
   <p>初回は通信できる場所で開いてください。「駅別時刻表」→「JRダイヤ」で対象期間と保存状況を確認できます。各駅での種別と、停車駅から推定した種別を使っています。別のダイヤを使う場合は「別のダイヤを追加・管理」から全国鉄道のZIPを指定できます。</p>
   <p>国土交通省「国土数値情報（鉄道データ）2024年度」と Seo-4d696b75「station_database v20261130」を加工（CC BY 4.0）。本アプリは鉄道各社の公式サービスではありません。</p>

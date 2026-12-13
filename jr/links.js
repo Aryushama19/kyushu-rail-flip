@@ -1,6 +1,6 @@
 // JR九州 駅別時刻表の公式路線図の駅ID（2026-12-13確認）
 // https://www.jrkyushu-timetable.jp/sp/map_list.html
-// 駅を選択済みの路線・方面一覧を開く。乗車日と方面は公式サイトで選び直す。
+// 駅・方面のリンクのみ。列車データの取得や保存はしない。
 (() => {
   "use strict";
   const codes = {
@@ -552,10 +552,82 @@
     "枕崎": "29019",
     "博多南": "28284",
   };
-  window.jrStationLink = (routeId, stationName, date = "") => {
-    const route = window.Routes?.find(r => r.id === routeId && r.company.includes("JR"));
-    if (!route?.stations.some(s => s[0] === stationName)) return "";
-    const id = codes[stationName];
-    return /^\d{5}$/.test(id) ? "https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_list.cgi/" + id : "";
+  const base = 'https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_';
+  const jrRoute = id => window.Routes?.find(r => r.id === id && r.company.includes('JR'));
+  const menu = name => /^\d{5}$/.test(codes[name]) ? base+'list.cgi/'+codes[name] : '';
+  window.jrStationLink = (id, name) => jrRoute(id)?.stations.some(s => s[0] === name) ? menu(name) : '';
+
+  // 9shuuの路線・方面順を元にしたリンク先番号。各組は経路の逆方向、順方向の順。
+  // 通常は 00 / 01。分岐駅や複数路線が乗り入れる駅では同じ隣駅でも方面番号が異なる。
+  const directions = {
+    'kyushu-shinkansen':{博多:'-0'},
+    'nishi-kyushu-shinkansen':{武雄温泉:'-0'},
+    'sanyo-shinkansen':{小倉:'56',博多:'4-'},
+    'sanyo-kyushu':{小倉:'56',博多:'40'},
+    kagoshima:{門司港:'-0',門司:'12',小倉:'12',博多:'12',久留米:'23',筑後船小屋:'23',熊本:'23',新八代:'23'},
+    'kagoshima-south':{川内:'-2',鹿児島中央:'12'},
+    nippo:{小倉:'-3',西小倉:'02',南宮崎:'12',隼人:'12',鹿児島:'10',鹿児島中央:'2-'},
+    nagasaki:{鳥栖:'-2',新鳥栖:'23',諫早:'34',長崎:'1-'},
+    'nagasaki-nagayo':{諫早:'-4',長崎:'1-'},
+    sasebo:{江北:'-2',武雄温泉:'12'},
+    omura:{早岐:'-2',新大村:'23',諫早:'2-'},
+    kyudai:{久留米:'-4',大分:'2-'},
+    hohi:{熊本:'-4',大分:'3-'},
+    kashii:{西戸崎:'-0',香椎:'23',長者原:'23'},
+    sasaguri:{桂川:'-0',吉塚:'21',博多:'3-'},
+    chikuho:{若松:'-0',折尾:'23',桂川:'21',原田:'2-'},
+    fukuhoku:{黒崎:'-1',折尾:'03',桂川:'20',吉塚:'21',博多:'3-'},
+    chikuhi:{姪浜:'-0',唐津:'21'},
+    'chikuhi-west':{西唐津:'-0',唐津:'10',鬼塚:'10',山本:'12'},
+    karatsu:{佐賀:'-2',鍋島:'02',久保田:'02'},
+    hitahiko:{小倉:'-4',西小倉:'03',南小倉:'02',城野:'02'},
+    gotoji:{新飯塚:'-2',田川後藤寺:'2-'},
+    misumi:{熊本:'-3',宇土:'02'},
+    hisatsu:{吉松:'-1'},
+    kitto:{都城:'-2',吉松:'2-'},
+    'miyazaki-airport':{宮崎:'-2',南宮崎:'10',田吉:'02'},
+    nichinan:{宮崎:'-2',南宮崎:'10'},
+    ibusuki:{鹿児島中央:'-3'},
+    sanyo:{門司:'02'},
+    'hakata-minami':{博多:'-5'},
+    'hakata-oita':{博多:'-1',小倉:'23',西小倉:'02'},
+    'hakata-takeo':{博多:'-2',鳥栖:'02',新鳥栖:'23',江北:'02',武雄温泉:'12'},
+    'hakata-htb':{博多:'-2',鳥栖:'02',新鳥栖:'23',江北:'02',武雄温泉:'12',早岐:'02'},
+    'hakata-hizenkashima':{博多:'-2',鳥栖:'02',新鳥栖:'23'},
+    'hakata-yufu':{博多:'-2',久留米:'24',大分:'20',西大分:'10',東別府:'10',別府:'1-'},
+    'sasebo-nagasaki':{佐世保:'-0',日宇:'10',大塔:'10',早岐:'12',新大村:'23',諫早:'24',長崎:'1-'},
+    'miyazaki-oita':{別府:'-1',宮崎:'02',南宮崎:'10',田吉:'02'},
+    aso:{熊本:'-4',大分:'30',西大分:'10',東別府:'10',別府:'1-'},
+    'shimonoseki-hakata':{門司:'02',小倉:'02',博多:'1-'},
+    'subway-chikuhi':{博多:'--',姪浜:'-0',唐津:'21'}
+  };
+
+  // 日付指定は公式カレンダーの範囲内に限る。日本時間の午前4時に営業日が変わる。
+  function serviceDate(date, now) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';
+    const t=Date.parse(date+'T00:00:00Z');
+    if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==date)return '';
+    const today=new Date(now+5*3600000);
+    const end=Date.UTC(today.getUTCFullYear(),today.getUTCMonth()+3,1);
+    return date>=today.toISOString().slice(0,10)&&t<end?date.replaceAll('-',''):'';
+  }
+  window.jrOfficialLinks = ({line,station,direction,date},kind='',now=Date.now()) => {
+    const r=jrRoute(line), list=menu(station);
+    if(!r||!list)return null;
+    const links={station,list,href:list};
+    const pos=r.stations.findIndex(s=>s[0]===station), dir=Number(direction);
+    if(!directions[line]||pos<0||Math.abs(dir)!==1||!r.stations[pos+dir])return links;
+    const reverse=line==='hakata-oita'&&pos<r.stations.findIndex(s=>s[0]==='小倉');
+    const pair=directions[line][station]||(reverse?'10':'01');
+    const index=pair[dir===1?1:0];
+    if(!/^\d$/.test(index))return links;
+    const key=codes[station]+'0'+index;
+    // 博多の鹿児島本線と大分の日豊本線上りには種別別ページもある。
+    const split=['2828301','2828302','2874200'].includes(key);
+    const suffix=!split?'':kind==='特急'?'e':['普通','快速','区快'].includes(kind)?'l':'';
+    const day=serviceDate(date,now);
+    if(day)links.date=date;
+    links.href=base+'dep.cgi/'+key+suffix+'/'+(day?'?d='+day:'')+'#spContainer';
+    return links;
   };
 })();

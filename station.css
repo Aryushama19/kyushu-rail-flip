@@ -33,6 +33,31 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #directionSelect button:hover{outline:1px solid var(--gold);outline-offset:-1px}
 #ttContext{font-size:.87em;padding:.6em .1em .35em;color:#d1d5d7;line-height:1.5}
 #ttContext a{white-space:nowrap}
+.officialAccess{display:flex;align-items:stretch;flex:none;font-size:14px}
+.officialAccess button,.officialAccess a{min-height:40px;padding:.32em .75em;color:var(--gold);background:#1c1f22;border:1px solid #987947}
+.officialAccess button{flex:1}
+.officialAccess a{display:grid;place-items:center;min-width:40px;font:600 18px/1 sans-serif;text-decoration:none;border-left:0;padding:0}
+.officialAccess a:hover{background:#34332f}
+#tripOfficial{margin:.65em 0 1em}
+#jrOfficial{width:min(100vw,680px);height:94dvh;max-width:100vw;max-height:100dvh;overflow:hidden}
+.officialBar,.officialNav{display:flex;align-items:center;justify-content:space-between;gap:.45em;padding:.3em .65em}
+.officialBar{padding-top:max(.3em,env(safe-area-inset-top));border-bottom:1px solid #50595f}
+.officialBar h2{font-size:1.08em;margin:0}
+.officialBar a,.officialBar button,.officialNav button{display:flex;align-items:center;color:var(--gold);font-size:14px;padding:.4em .5em;min-height:40px;white-space:nowrap;text-decoration:none}
+.officialNav{font-size:13px;background:#172f43;color:#e0ecf4;padding-block:.2em;min-height:40px}
+.officialNav span{flex:1;overflow-wrap:anywhere;padding-left:.45em}
+.officialNav button{min-height:36px;color:white;border-color:#7c96a9;font-size:13px}
+#jrOfficial iframe{display:block;width:100%;flex:1;min-height:0;border:none;color-scheme:light;background:white}
+.officialOffline{margin:auto;padding:1.5em;max-width:26em;line-height:1.7}
+.officialOffline button{display:flex;margin:1em auto;border-color:var(--gold)}
+@media(max-width:680px){
+  #jrOfficial{height:100dvh;border:0;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:370px){
+  .officialBar{padding-inline:.25em;font-size:13px}
+  .officialAccess{font-size:13px}
+  .officialAccess button{padding-inline:.5em}
+}
 #ttManual summary{font-size:.9em}
 .tt-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:.4em;margin-bottom:.8em}
 .tt-presets button{white-space:normal;text-align:left;font-size:.92em;justify-content:flex-start}

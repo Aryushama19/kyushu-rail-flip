@@ -137,9 +137,69 @@
   }
   const service=t=>[t.kind,t.name,t.number? t.number+'号':''].filter(Boolean).join(' ');
   const summary=t=>[t.company,t.line,service(t)].filter(Boolean).join('　');
+
+  // The official site handles its own timetable, day picker and train details.
+  // Leave the current selection in place behind a separate dialog.
+  function showOfficial(links) {
+    const panel=document.createElement('dialog');
+    panel.id='jrOfficial';
+    panel.setAttribute('aria-labelledby','officialTitle');
+    panel.innerHTML='<div class="officialBar"><button autofocus>‹ 戻る</button>'+
+      '<h2 id="officialTitle">JR九州 公式時刻表</h2>'+
+      '<a target="_blank" rel="noreferrer" aria-label="公式時刻表を別のタブで開く">別窓 ↗</a></div>'+
+      '<div class="officialNav"><span role="status"></span><button>方面一覧</button><button>発車一覧</button></div>'+
+      '<div class="officialOffline" hidden>公式時刻表にはインターネット接続が必要です。'+
+      '<button>再読み込み</button></div>'+
+      '<iframe title="JR九州の公式駅別時刻表" referrerpolicy="no-referrer" '+
+      'sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>';
+    const frame=panel.querySelector('iframe'),offline=panel.querySelector('.officialOffline');
+    const nav=panel.querySelector('.officialNav'),[menu,departures]=nav.querySelectorAll('button');
+    const status=nav.querySelector('span');
+    const external=panel.querySelector('a');
+    function visit(url){
+      const list=url===links.list;
+      external.href=url;
+      departures.hidden=links.href===links.list;
+      const date=links.date?dayName(links.date).slice(5).replace('-','/')+' 指定':'日付を確認';
+      const label=links.station+'駅　'+(list?'方面・日付を選択':date);
+      offline.hidden=navigator.onLine;
+      frame.hidden=!offline.hidden;
+      status.textContent=offline.hidden?'読み込み中…':label;
+      frame.onload=()=>{status.textContent=label};
+      if(offline.hidden)frame.src=url;
+      offline.querySelector('button').onclick=()=>visit(url);
+    }
+    menu.onclick=()=>visit(links.list);
+    departures.onclick=()=>visit(links.href);
+    panel.querySelector('.officialBar button').onclick=()=>panel.close();
+    panel.onclose=()=>panel.remove();
+    document.body.append(panel);
+    panel.showModal();
+    visit(links.href);
+  }
+
+  function addOfficial(parent,links){
+    const group=document.createElement('div');
+    group.className='officialAccess';
+    group.innerHTML='<button type="button">JR九州 公式時刻表</button>'+
+      '<a target="_blank" rel="noreferrer" aria-label="JR九州の公式時刻表を別のタブで開く">↗</a>';
+    group.querySelector('a').href=links.href;
+    group.querySelector('button').onclick=()=>showOfficial(links);
+    parent.append(group);
+  }
+  window.renderOfficial=(el,query,kind)=>{
+    const links=window.jrOfficialLinks(query,kind);
+    el.replaceChildren();
+    if(links)addOfficial(el,links);
+  };
   function detail(entry,back) {
     const {trip:t,index}=entry;
     const end=t.stops.at(-1)[0], from=t.stops[index];
+    // A train shown on a shared section can continue on a different branch,
+    // e.g. a Miyazaki Airport train listed under the Nippo Main Line.
+    const query=t.direction&&t.views&&window.jrStationLink(filter.line,filter.station)?
+      {...filter,line:t.routeId,direction:t.direction}:filter;
+    const links=window.jrOfficialLinks(query,t.kind)||window.jrOfficialLinks(filter,t.kind);
     const notice=[];
     if (t.destination!==end) notice.push('停車駅と時刻の案内は'+end+'までです。終点までの距離は'+t.destination+'までを含みます。');
     if (t.estimated) notice.push('運行間隔をもとにした目安の時刻です。');
@@ -153,10 +213,12 @@
     window.present('停車駅と時刻',
       '<p style="margin:0">'+esc(dayName(filter.date))+'　'+esc(summary(t))+'</p>'+
       '<h3 style="margin-top:.4em;overflow-wrap:anywhere">'+esc(hm(from[4]))+' '+esc(from[0])+' 発　'+esc(t.destination)+' 行</h3>'+
+      (links?'<div id="tripOfficial"></div>':'')+
       notice.map(text=>'<p class="notice">'+esc(text)+'</p>').join('')+
       (t.importedLocal||t.archive?'<label>列車種別<select id="tripKind">'+['普通','快速','区快'].map(k=>'<option'+(t.kind===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label>':'')+
       '<table><thead><tr><th scope="col">停車駅</th><th scope="col">着</th><th scope="col">発</th></tr></thead><tbody>'+lines+'</tbody></table>'+
       '<div class="formfoot"><button id="ttBack">一覧へ</button><button class="primary" id="ttChoose" style="flex:2">この列車を選択</button></div>');
+    if(links)addOfficial(byId('tripOfficial'),links);
     byId('ttBack').onclick=back;
     byId('ttChoose').onclick=()=>window.chooseTrip({...t,kind:byId('tripKind')?.value||t.kind,date:filter.date,selectedLine:filter.line,selectedDirection:filter.direction},index);
   }
@@ -230,18 +292,18 @@
     }
     function linkAndManual(){
       const name=filter.station,id=group.id,dir=Number(filter.direction)||0;
-      const href=group.jr&&(window.jrStationLink(id,name,filter.date)||
-        window.jrStationLink('kagoshima',name,filter.date)||window.jrStationLink('miyazaki-airport',name,filter.date));
-      const official=href?'<a href="'+esc(href)+'" rel="noreferrer" target="_blank">公式時刻表 ↗</a>':
-        group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
+      const links=window.jrOfficialLinks(filter,kind);
+      const west=!links&&group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
           '<a href="https://www.jr-odekake.net/" target="_blank" rel="noreferrer">JR西日本 ↗</a>':'';
       const imported=trains.some(e=>e.trip.importedLocal);
       const estimated=trains.some(e=>e.trip.archive&&!e.trip.stationClass);
       const special=['hakata-minami','fukuhoku'].includes(id)&&filter.date>='2026-12-30'&&filter.date<='2027-01-03';
       const msg=trains.length?(special?'年末年始の土休日ダイヤ':imported?'普通・快速の種別は推定です':estimated?'一部の種別は推定です':group.jr?'参考時刻':''):
         'この駅・日付の発車時刻は未収録です。';
-      byId('ttContext').innerHTML='<span>'+esc(msg)+'</span>'+official;
-      byId('ttContext').hidden=!msg&&!official;
+      const context=byId('ttContext');
+      context.innerHTML='<span>'+esc(msg)+'</span>'+west;
+      if(links)addOfficial(context,links);
+      context.hidden=!msg&&!links&&!west;
       manual.replaceChildren();
       if(group.imported||(!group.jr&&trains.length))return;
       if(!group.route.stations.some(s=>s[0]===name))return;
@@ -256,7 +318,7 @@
       for(const p of [...presets,null]){
         const b=document.createElement('button');
         b.textContent=p?[p.kind,p.name,p.label].filter(Boolean).join(' '):name+'から停車駅を指定';
-        b.onclick=()=>window.editStationTrip(id,name,dir,p);
+        b.onclick=()=>window.editStationTrip(id,name,dir,p,filter.date);
         box.append(b);
       }
       manual.append(details);
@@ -485,6 +547,7 @@
         (JRArchive.offline?'オフライン用に保存済み':'この画面を開いている間は利用できます')+'</p>':
         '<p>標準ダイヤの読み込みに失敗しました。接続を確認して再試行してください。</p><button id="jrRetry" class="wide">標準ダイヤを再読み込み</button>')+
       '<p>停車駅から種別を推定した便もあります。運休・臨時便は公式の案内をご確認ください。'+source+'</p>'+
+      '<p><a href="https://www.jrkyushu-timetable.jp/sp/map_list.html" target="_blank" rel="noreferrer">JR九州 公式時刻表で全駅から探す ↗</a></p>'+
       '<details id="jrOptions"'+(data||message?' open':'')+'><summary>別のダイヤを追加・管理</summary>'+
       (data?'<p>追加済み　'+esc(data.start+' 〜 '+data.end)+'</p>':'')+
       '<p>新しい全国鉄道データを手動で追加できます。ファイルは端末内で処理します。</p>'+
