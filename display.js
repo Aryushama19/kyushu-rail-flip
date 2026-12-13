@@ -2,11 +2,16 @@
 window.Board=(()=>{
   const $=id=>document.getElementById(id), create=cl=>Object.assign(document.createElement('div'),{className:cl});
   const stations=new Map();
-  window.Routes.forEach(r=>r.stations.forEach(([s,,,y])=>stations.set(s,y)));
+  window.Routes.forEach(r=>r.stations.forEach(([s,,,y])=>{if(!stations.has(s))stations.set(s,y)}));
+  for(const [name,kana] of window.ExtraStations)if(!stations.has(name))stations.set(name,kana);
   const names=['','さくら','つばめ','みずほ','かもめ','のぞみ','ひかり','こだま','ソニック','にちりん','にちりんシーガイア','ひゅうが','きりしま','リレーかもめ','みどり','ハウステンボス','かささぎ','かいおう','ゆふ','ゆふいんの森','あそぼーい！','九州横断特急','あそ','Ａ列車で行こう','あそぼーい！','海幸山幸','指宿のたまて箱','ふたつ星４０４７','３６ぷらす３','かんぱち','いちろく','有明','シーサイドライナー','なのはな','マリンライナー西戸崎','SL人吉','おれんじ食堂','しまてつカフェトレイン'];
   const stationDeck=['',...stations.keys()], serviceDeck=[...new Set([...names,...window.JRProfiles.map(p=>p.name),"A列車で行こう"])], numbers=['',...Array.from({length:9999},(_,i)=>(i+1)+'号')];
   const phases={'ただいま':'NOW AT','次は':'NEXT','まもなく':'ARRIVING','次は 終点':'NEXT · LAST','まもなく 終点':'ARRIVING · LAST','測位中':'LOCATING','位置不明':'NO SIGNAL'};
-  const decks={station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
+  const decks={sampleFlap:stationDeck,station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
+  function addStation(name,kana=''){
+    if(!name)return;
+    if(!stations.has(name)){stations.set(name,kana);stationDeck.push(name)}
+  }
   const sounds={on:false,ac:null};
   function enableSound(on){
     if(on){
@@ -30,9 +35,9 @@ window.Board=(()=>{
   const kana='あいうえおかきくけこがぎぐげごさしすせそざじずぜぞたちつてとだぢづでどなにぬねのはひふへほばびぶべぼぱぴぷぺぽまみむめもやゆよらりるれろわをんぁぃぅぇぉ';
   const rom='a i u e o ka ki ku ke ko ga gi gu ge go sa shi su se so za ji zu ze zo ta chi tsu te to da ji zu de do na ni nu ne no ha hi fu he ho ba bi bu be bo pa pi pu pe po ma mi mu me mo ya yu yo ra ri ru re ro wa o n a i u e o'.split(' ');
   const special={'新鳥栖':'SHIN-TOSU','新水俣':'SHIN-MINAMATA','新八代':'SHIN-YATSUSHIRO','新玉名':'SHIN-TAMANA','新大牟田':'SHIN-OMUTA','鹿児島中央':'KAGOSHIMA-CHUO','新大阪':'SHIN-OSAKA','小倉':'KOKURA','大分':'OITA','長崎':'NAGASAKI','西鉄福岡（天神）':'NISHITETSU FUKUOKA (TENJIN)'};
-  function reading(station){
+  function reading(station,kanaOverride){
     if(special[station]) return special[station];
-    const s=stations.get(station)||'';let t='',double=false;
+    const s=kanaOverride||stations.get(station)||'';let t='',double=false;
     for(let c of s){
       if(c==='っ'){double=true;continue}
       if(c==='ー')continue;
@@ -44,7 +49,7 @@ window.Board=(()=>{
   function half(id,value,low){
     const h=create(low?'half low':'half'), f=create('face'), label=document.createElement('span');
     label.textContent=value;f.append(label);
-    const sub=id==='station'?reading(value):id==='phase'?phases[value]:null;
+    const sub=id==='station'||id==='sampleFlap'?reading(value,$(id).dataset.value===value?$(id).dataset.kana:''):id==='phase'?phases[value]:null;
     if(sub){const small=document.createElement('small');small.textContent=sub;f.append(small)}
     h.append(f);return h;
   }
@@ -62,32 +67,40 @@ window.Board=(()=>{
     }
   }
   const ro=new ResizeObserver(entries=>entries.forEach(e=>fit(e.target)));
-  function change(id,value){
+  // The pointer is per display. A retargeted animation starts at its last
+  // completed leaf, never at a future destination that was still in flight.
+  function change(id,value,kana=''){
     const el=$(id),deck=decks[id];value=String(value??'');
-    if(el.dataset.value===value)return;
+    if(el.dataset.value===value && el.dataset.kana===kana)return;
+    el.dataset.kana=kana;
+    if(deck===stationDeck)addStation(value,kana);
     if(!deck.includes(value))deck.push(value);
-    const old=el.dataset.value;
+    const old=el._shown;
     el.dataset.value=value;el.setAttribute('aria-label',value||'空欄');
     if(el._cancel)el._cancel();
     if(!el.firstChild){const face=create('leaf');face.setAttribute('aria-hidden','true');el.append(face);ro.observe(el)}
     const leaf=el.firstChild;
-    const show=v=>{leaf.replaceChildren(half(id,v,false),half(id,v,true));fit(el)};
-    if(old===undefined||matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden||!el.clientWidth){show(value);return}
-    // A single cyclic order per kind of flap. Fast moves coalesce intermediate leaves in forward order.
+    const show=v=>{el._shown=v;leaf.replaceChildren(half(id,v,false),half(id,v,true));fit(el)};
+    if(old===undefined||old===value||matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden||!el.clientWidth){show(value);return}
+    // All station displays use the same cyclic deck. Long changes compress
+    // travel time for the passenger view. The inspector can step every leaf.
     const a=deck.indexOf(old),delta=(deck.indexOf(value)-a+deck.length)%deck.length;
-    const turns=Math.min(6,delta), duration=turns<=2?175:118;
+    const turns=Math.min(deck===stationDeck?14:6,delta);
+    const duration=id==='sampleFlap'?100:turns<=2?160:Math.max(65,Math.min(115,980/turns));
     let timeout, i=0,prior=old;
     el._cancel=()=>{clearTimeout(timeout);el._cancel=null};
     function step(){
+      if(!el.isConnected)return;
       i++;
-      const v=i===turns?value:deck[(a+Math.floor(i*delta/turns))%deck.length];
+      const offset=turns===delta||i<4?i:delta-(turns-i);
+      const v=i===turns?value:deck[(a+offset)%deck.length];
       const up=half(id,prior,false),down=half(id,v,true);
       up.classList.add('turn');down.classList.add('turn');
       leaf.replaceChildren(half(id,v,false),half(id,prior,true),up,down);fit(el);
       up.animate([{transform:'rotateX(0)'},{transform:'rotateX(-90deg)',filter:'brightness(.55)'}],{duration:duration*.5,easing:'ease-in',fill:'forwards'});
       down.animate([{transform:'rotateX(90deg)',filter:'brightness(.65)'},{transform:'rotateX(0)'}],{duration:duration*.5,delay:duration*.5,easing:'ease-out',fill:'both'});
       prior=v;click();
-      timeout=setTimeout(()=>{if(i<turns)step();else{show(value);el._cancel=null}},duration);
+      timeout=setTimeout(()=>{el._shown=v;if(i<turns)step();else{show(value);el._cancel=null}},duration);
     }
     step();
   }
@@ -101,7 +114,8 @@ window.Board=(()=>{
   function digital(id,str){
     const el=$(id),prev=el.dataset.value||'';if(prev===str)return;
     el.dataset.value=str;el.setAttribute('aria-label',str.trim());
-    if(el.childElementCount!==str.length){
+    const resized=el.childElementCount!==str.length;
+    if(resized){
       el.replaceChildren();
       for(const c of str){
         const svg=document.createElementNS(namespace,'svg'),sep='.:/'.includes(c);
@@ -111,7 +125,7 @@ window.Board=(()=>{
         el.append(svg);
       }
     }
-    for(let i=0;i<str.length;i++)if(prev[i]!==str[i]&&!'.:/'.includes(str[i]))paint(el.children[i],str[i]);
+    for(let i=0;i<str.length;i++)if((resized||prev[i]!==str[i])&&!'.:/'.includes(str[i]))paint(el.children[i],str[i]);
   }
   function tick(){
     const iso=new Date(Date.now()+32400000).toISOString();
@@ -119,5 +133,5 @@ window.Board=(()=>{
     requestAnimationFrame(tick);
   }
   tick();
-  return {change,digital,decks,enableSound,stations};
+  return {change,digital,decks,enableSound,stations,addStation};
 })();

@@ -142,7 +142,15 @@
       prev = p;
       return { km: p.km, speed: p.speed, error: fix.error, offRoute: false, accuracy };
     }
-    return { km, locate, status, reset };
+    function pointAt(distance) {
+      const d=clamp(distance,0,total);
+      let l=0,h=edges.length-1;
+      if(h<0)return stations[0].slice(1,3);
+      while(l<h){const mid=Math.ceil((l+h)/2);if(edges[mid].start>d)h=mid-1;else l=mid;}
+      const e=edges[l],f=clamp((d-e.start)/e.length,0,1);
+      return [e.a[0]+e.y*f/kmPerDegree,e.a[1]+e.x*f/e.scale];
+    }
+    return { km, locate, status, reset, pointAt };
   }
 
   root.RailNav = { build };

@@ -1,14 +1,14 @@
 /* 駅掲示の時刻表。分の欄は小さな画面でも指で選択できる大きさを保つ。 */
 dialog:has(#stationSheet){width:min(96vw,870px);max-width:98vw;max-height:94dvh}
 dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid #53595e}
-#body:has(#stationSheet){padding:.7em 1.2em .9em}
+#body:has(#stationSheet){padding:0 1.2em .9em}
 #stationSheet{--paper:#fcfaf2;--navy:#18334c;--rail:#dce4e8;--print:#1a2936;--accent:#e9bf7a}
 #stationSheet button{letter-spacing:0}
 #stationSheet label{margin:0;font-size:13px}
 #stationSheet input,#stationSheet select{padding:.4em .5em;margin-top:4px}
 #stationSheet select{text-overflow:ellipsis}
 .tt-top,.tt-footer,.tt-days,.tt-index,#ttContext,#ttLegend,.tt-sign{display:flex;align-items:center;justify-content:space-between;gap:.65em}
-.tt-top{margin-bottom:.55em}
+.tt-top{padding-top:.55em;margin-bottom:.55em}
 .tt-top button,.tt-footer button{background:none;padding:.35em .65em;min-height:35px;color:#e7e4da;border-color:#575d62;font-size:.88em}
 #findStation{color:var(--gold);border-color:#927951}
 #ttFind{margin-bottom:1em}
@@ -22,14 +22,14 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #ttDays button+button,#directionSelect button+button{border-left:0}
 #ttDays button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#241b0e}
 #stationSheet #daySelect{margin:0;min-height:40px;height:40px;text-align:center;color-scheme:dark}
-.tt-sign{background:var(--navy);padding:.75em 1.25em;border-top:4px solid var(--accent);gap:.4em;color:#fff}
+.tt-sign{background:var(--navy);padding:.75em 1.25em;gap:.4em;color:#fff}
 .tt-sign>div:first-child{display:flex;gap:.65em;align-items:baseline;flex-wrap:wrap;line-height:1.2;max-width:65%;overflow-wrap:anywhere}
-#ttStation{font-size:1.8em;letter-spacing:.12em}
+#ttStation{font-size:1.8em;letter-spacing:.06em;text-wrap:balance}
 #ttReading{font-size:.88em;color:#d5e3eb;letter-spacing:.12em}
 #ttLine{font-weight:bold;font-size:1.1em;letter-spacing:.08em;text-align:right;overflow-wrap:anywhere}
 #directionSelect{gap:1px;flex-wrap:wrap;background:#555f6a}
 #directionSelect button{flex:1 0 min(130px,45%);min-height:42px;text-wrap:wrap;overflow-wrap:anywhere;font-weight:bold;border:0;color:#ccd6dd;background:#273e51}
-#directionSelect button[aria-pressed=true]{color:#112536;background:#f1ce8e;box-shadow:inset 0 -3px 0 #c18f44}
+#directionSelect button[aria-pressed=true]{color:#112536;background:#efd198}
 #directionSelect button:hover{outline:1px solid var(--gold);outline-offset:-1px}
 #ttContext{font-size:.87em;padding:.6em .1em .35em;color:#d1d5d7;line-height:1.5}
 #ttContext a{white-space:nowrap}
@@ -49,25 +49,35 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 .departureGrid{table-layout:fixed}
 .departureGrid th,.departureGrid td{padding:0;text-align:center;border:0;border-bottom:1px solid var(--rule)}
 .departureGrid th{background:var(--navy);color:white;letter-spacing:.05em}
-.departureGrid th:first-child{width:3.8em}
-.departureGrid thead th{position:sticky;top:-1.26em;z-index:2;padding:.45em .55em;font-size:.9em}
+.departureGrid th:first-child{width:52px}
+.departureGrid thead th{position:sticky;top:0;z-index:2;padding:.45em .55em;font-size:.9em}
 .departureGrid thead th+th{text-align:left;background:#344f64;padding-inline:1.1em}
 .departureGrid thead small{font-weight:500}
 .departureGrid tbody th{font:700 1.35em/1 Arial,sans-serif}
 .departureGrid tbody tr:nth-child(even){background:#eef2f2}
 .departureGrid tbody tr:nth-child(even) th{background:#284961}
 .minuteRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.55em,1fr));gap:0;align-items:stretch;padding:3px;min-height:46px;text-align:center}
-#ttResults button.tripitem{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:transparent;color:var(--inkColor);padding:4px 1px;min-height:46px;border:1px solid transparent;white-space:normal;overflow-wrap:anywhere;line-height:1.12;min-width:0}
+#ttResults button.tripitem{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--dest-height,1.02em) 1.65em;justify-items:center;align-content:center;gap:2px;background:transparent;color:var(--inkColor);padding:4px 1px;min-height:46px;border:1px solid transparent;white-space:normal;overflow-wrap:anywhere;line-height:1.12;min-width:0}
 #ttResults .tripitem strong{font:700 1.64em/.98 Arial,sans-serif;letter-spacing:.015em}
 #ttResults .tripitem small{font-size:.75em;font-weight:600;color:var(--print)}
-#ttResults .tripitem span{font-size:.68em;font-weight:600}
+#ttResults .tripitem span{font-size:.72em;font-weight:600;align-self:start}
+#ttResults .tripitem small,#ttResults .tripitem span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+#ttResults .tripitem small{align-self:end}
+#ttResults .minuteRow.tallDest{--dest-height:1.88em}
+#ttResults .minuteRow.tallName{--name-height:1.84em}
+#ttResults .annotated button.tripitem{grid-template-rows:var(--dest-height,1.02em) 1.65em var(--name-height,.97em)}
+#ttResults table:not(.annotated) .tripitem span{display:none}
+#ttResults .annotated .minuteRow{grid-template-columns:repeat(auto-fill,minmax(5.14em,1fr))}
+#ttResults tbody tr:has(button.soon) th{box-shadow:inset 3px 0 var(--accent)}
+
 #ttResults button.soon{border-color:#c48724;background:#ffedb3}
-#ttResults button.tripitem:focus-visible,#ttResults button.tripitem:hover:not(:disabled){color:var(--inkColor);background:#ffe3a0;border:1px solid #955912;outline:1px solid #955912;outline-offset:-1px}
+@media(hover:hover){#ttResults button.tripitem:hover:not(:disabled){color:var(--inkColor);background:#ffe3a0;border:1px solid #955912;outline:1px solid #955912;outline-offset:-1px}}
+#ttResults button.tripitem:focus-visible{outline:2px solid #955912;outline-offset:-2px}
 .tt-footer{margin-top:1em;font-size:.9em}
 @media(max-width:600px){
   dialog:has(#stationSheet){width:100vw;max-width:100vw;max-height:100dvh;border-inline:none}
   dialog:has(#stationSheet) .dialoghead{padding:.32em 1em}
-  #body:has(#stationSheet){padding:.55em .75em max(.75em,env(safe-area-inset-bottom))}
+  #body:has(#stationSheet){padding:0 .75em max(.75em,env(safe-area-inset-bottom))}
   #stationSheet .tt-top button{min-height:36px}
   #stationSheet select{padding-inline:.35em}
   .tt-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
@@ -81,8 +91,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
   .tt-index{padding:.4em .55em;font-size:.89em}
   #ttLegend{gap:.35em .85em;padding:.52em .72em;font-size:.79em}
   #ttLegend small{margin-left:0}
-  .departureGrid thead th{top:-.62em}
-  .departureGrid th:first-child{width:3.05em}
+  .departureGrid th:first-child{width:40px}
   .minuteRow{grid-template-columns:repeat(auto-fill,minmax(4.35em,1fr));padding:2px}
 }
 @media(max-width:370px){
@@ -96,23 +105,38 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
   #ttContext{font-size:.78em}
 }
 
-#ttHelp{font-size:.84em;color:#c1c3c6}
+
 #ttResults tbody tr{scroll-margin-top:2.5em}
 #ttResults .tripitem span{line-height:1.18}
 @media(min-width:800px){
   #ttResults.split{display:grid;grid-template-columns:1fr 1fr;align-items:start;column-gap:3px;background:#e1e7ea}
   #ttResults.split table{background:var(--paper)}
 }
-@media(max-width:799px){#ttResults table+table thead{display:none}}
+
 @media(max-width:600px){
   .tt-footer{gap:.35em;font-size:.84em}
   .tt-footer button{padding:.35em .4em}
   .tt-top{margin-bottom:.35em}
   #player button,#audio{min-width:9.4cqw}
   .toolbar button{min-height:38px}
-  #ttResults .minuteRow:has(.tripitem span){grid-template-columns:repeat(auto-fill,minmax(5em,1fr))}
+  #ttResults .annotated .minuteRow{grid-template-columns:repeat(auto-fill,minmax(4.95em,1fr))}
 }
 @media(max-width:359px){
   .tt-footer{flex-wrap:wrap}
   #player button,#audio{min-width:8.5cqw}
+}
+#classTabs{display:flex;align-items:center;margin:.35em 0 .6em}
+#classTabs button{font-size:.92em;flex:1;padding:.26em .35em;min-height:36px;background:transparent;border-color:#464e54}
+#classTabs button+button{border-left:0}
+#classTabs button[aria-pressed=true]{color:var(--gold);background:#151719;box-shadow:inset 0 -2px var(--gold)}
+#jrLocal{color:#eee8db;border-color:#646667}
+.importSteps{padding-left:1.4em;line-height:1.8;font-size:.94em}
+.importSteps li{padding:.35em .25em}
+#jrStatus:not(:empty){color:var(--gold);margin-block:1em}
+#ttResults .tripitem strong{align-self:center}
+#ttResults .tripitem small,#ttResults .tripitem span{white-space:normal}
+@media(max-width:359px){
+  #stationSheet .tt-top button{padding-inline:.5em;font-size:.84em}
+  #ttLine{font-size:.9em;letter-spacing:.02em}
+  #ttStation{font-size:1.2em}
 }

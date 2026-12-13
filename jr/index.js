@@ -76,6 +76,7 @@
   }
   const byStation=(r,name)=>r.stations.findIndex(s=>s[0]===name);
   function calling(t) {
+    if(t.views)return window.LocalRouting.calling(t);
     const r=path(t);
     const indices=t.stops.map(s=>byStation(r,s[0]));
     const sign=Math.sign(indices.at(-1)-indices[0]);

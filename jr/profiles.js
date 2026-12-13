@@ -33,8 +33,7 @@ window.JRProfiles = [
   {"id":"hakata-hizenkashima","kind":"特急","name":"かささぎ","label":"博多〜肥前鹿島","stops":["博多","二日市","鳥栖","新鳥栖","佐賀","江北","肥前鹿島"],"url":"https://rosen-zu.net/jrkyushu/jr_nagasaki_midori-top/jr_nagasaki_midori-rosenzu/"},
   {"id":"hakata-yufu","kind":"特急","name":"ゆふいんの森","label":"博多〜由布院","stops":["博多","鳥栖","久留米","日田","天ヶ瀬","豊後森","由布院"],"url":"https://www.jrkyushu.co.jp/trains/yufuinnomori/index.html"},
   {"id":"hakata-yufu","kind":"特急","name":"ゆふいんの森","label":"博多〜別府","stops":["博多","鳥栖","久留米","日田","天ヶ瀬","豊後森","由布院","大分","別府"],"url":"https://www.jrkyushu.co.jp/trains/yufuinnomori/index.html"},
-  {"id":"sasebo-nagasaki","kind":"快速","name":"シーサイドライナー","label":"佐世保〜長崎","stops":["佐世保","日宇","大塔","早岐","ハウステンボス","川棚","彼杵","竹松","新大村","大村","諫早","喜々津","浦上","長崎"],"url":"https://www.jrkyushu.co.jp/common/inc/news/newtopics/__icsFiles/afieldfile/2022/06/10/0610daiyakaisei_hp_1.pdf#page=10"},
-  {"id":"sasebo-nagasaki","kind":"区快","name":"シーサイドライナー","label":"佐世保〜長崎（諫早〜長崎各駅）","stops":["佐世保","日宇","大塔","早岐","ハウステンボス","川棚","彼杵","竹松","新大村","大村","諫早","西諫早","喜々津","市布","肥前古賀","現川","浦上","長崎"],"url":"https://www.jrkyushu.co.jp/common/inc/news/newtopics/__icsFiles/afieldfile/2022/06/10/0610daiyakaisei_hp_1.pdf#page=10"},
   {"id":"miyazaki-oita","kind":"特急","name":"にちりん","label":"大分〜宮崎空港","stops":["大分","鶴崎","臼杵","津久見","佐伯","延岡","南延岡","日向市","高鍋","佐土原","宮崎","南宮崎","宮崎空港"],"url":"https://rosen-zu.net/jrkyushu/jr_nippo_honsen_nichirin-top/jr_nippo_honsen_nichirin-rosenzu/jr_nippo_honsen_nichirin/"},
   {"id":"miyazaki-oita","kind":"特急","name":"ひゅうが","label":"延岡〜宮崎空港","stops":["延岡","南延岡","門川","日向市","高鍋","佐土原","宮崎","南宮崎","宮崎空港"],"url":"https://rosen-zu.net/jrkyushu/jr_nippo_honsen_nichirin-top/jr_nippo_honsen_nichirin-rosenzu/jr_nippo_honsen_nichirin/"}
 ];
+window.JRProfiles.push(...window.LocalProfiles);

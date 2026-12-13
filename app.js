@@ -73,7 +73,7 @@ function load(j,initial=false,selected,atIndex=0){
   km=initial?Math.max(0,nav.km[6]-12.45):nav.km[stops[startStop]];
   speed=initial?241.6:0;
   dwell=initial?0:3.8;
-  target=selected!=null&&r.stations[selected]?selected:stops[Math.min(stops.length-1,initial?5:startStop+3)];
+  target=StationPicker.restore(selected)??(Number.isInteger(selected)&&r.stations[selected]?selected:stops[Math.min(stops.length-1,initial?5:startStop+3)]);
   showMessage('');setUp();draw();updateMode();remember();
 }
 // The physical line changes at junctions on through services.
@@ -115,7 +115,6 @@ function activeLine(){
 function setUp(){
   const j=journey;
   const line=activeLine();
-  $q('.case').classList.toggle('express-board',j.kind==='新幹線');
   $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
   const name=j.kind==='普通'?'':j.name,num=j.kind==='普通'?'':j.number;
   $('service').hidden=!name;$('number').hidden=!num;
@@ -123,9 +122,11 @@ function setUp(){
   change('route',line);change('kind',j.kind);change('service',name);change('number',num?num+'号':'');change('dest',j.through||end(route.stations)[0]);updateTarget();
 }
 function updateTarget(){
-  const s=route.stations[target][0];
+  const external=typeof target==='object';
+  const s=external?target.name:route.stations[target][0];
+  $('targetSuffix').textContent=external?'直線':'まで';
   $('target').style.setProperty('--targetWidth',clamp(s.length*2.45+2.3,7.8,17.8)+'cqw');
-  change('target',s);title($('pick'),s+'までの距離・駅を変更');
+  change('target',s);title($('pick'),s+(external?'（'+target.pref+'・直線）':'')+'までの距離・駅を変更');
 }
 function updateMode(){
   const gps=mode==='gps';
@@ -146,7 +147,7 @@ function draw(){
     change('route',line);
   }
   const phase=unknown?(badGPS?'位置不明':'測位中'):a.at?'ただいま':(a.soon?'まもなく':'次は')+(a.terminal&&!journey.through?' 終点':'');
-  change('phase',phase);change('station',unknown?'―':route.stations[stops[a.next]][0]);
+  change('phase',phase);change('station',unknown?'―':route.stations[stops[a.next]][0],unknown?'':route.stations[stops[a.next]][3]||'');
   for(let n=0;n<3;n++){
     const i=stops[next+n],valid=!unknown&&i!==undefined;
     change('stop'+n,valid?route.stations[i][0]:'');
@@ -155,9 +156,12 @@ function draw(){
   const current=a.at?nav.km[stops[a.next]]:km;
   const dist=(i,extra=0)=>unknown?'---.--':Math.max(0,(nav.km[i]??current)-current+extra).toFixed(2).padStart(6,' ');
   digital('nextkm',journey.through&&next>=stops.length?'---.--':dist(stops[next]));
-  digital('customkm',dist(target));digital('endkm',dist(end(stops),extraKm));
+  const external=typeof target==='object';
+  const custom=external&&!unknown?StationPicker.distance(nav.pointAt(current),target).toFixed(2).padStart(6,' '):dist(target);
+  $('customkm').classList.toggle('long',custom.length>6);
+  digital('customkm',custom);digital('endkm',dist(end(stops),extraKm));
   digital('kmh',unknown||!Number.isFinite(speed)?'---.-':Math.abs(speed).toFixed(1).padStart(5,' '));
-  if(target<stops[a.next]&&nav.km[target]<current-.095&&!unknown){
+  if(!external&&target<stops[a.next]&&nav.km[target]<current-.095&&!unknown){
     target=stops[Math.min(stops.length-1,next+2)];updateTarget();digital('customkm',dist(target));remember();
   }
 }
@@ -230,27 +234,18 @@ geo.onclick=()=>{
   if(mode==='gps'){load(journey,false,target);return}
   startGPS();
 };
-$('pick').onclick=()=>{
-  present('距離を表示する駅','<label>駅名で検索<input type="search" id="filter" placeholder="駅名・ひらがな"></label><p>選択区間の前方にある駅を選べます。通過駅を含みます。</p><div id="choices" class="picker"></div>');
-  function populate(){
-    const q=$('filter').value.trim();const choices=$('choices');choices.replaceChildren();
-    route.stations.forEach(([s,,,y],i)=>{
-      if((km>nav.km[i]+.095&&mode==='demo'||mode==='gps'&&lastFix&&km>nav.km[i]+.095)||!(s+' '+(y||'')).includes(q))return;
-      const btn=document.createElement('button');
-      btn.textContent=s;btn.classList.toggle('selected',i===target);
-      const small=document.createElement('small');small.textContent=(stops.includes(i)?'停車':'通過')+(mode==='gps'&&(!lastFix||badGPS)?'':'  '+Math.max(0,nav.km[i]-km).toFixed(2)+' km');
-      btn.append(small);btn.onclick=()=>{target=i;updateTarget();draw();remember();modal.close()};choices.append(btn);
-    });
-    if(!choices.children.length)choices.textContent='該当する駅がありません。';
-  }
-  $('filter').oninput=populate;populate();
-};
+$('deckBtn').onclick=$('station').onclick=()=>StationPicker.inspect();
+$('station').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();StationPicker.inspect()}};
+$('pick').onclick=()=>StationPicker.pick({route,nav,km,stops,target,point:nav.pointAt(km),
+  known:mode==='demo'||(lastFix&&!badGPS),
+  choose:value=>{target=value;updateTarget();draw();remember();modal.close()}
+});
 const options=(list,val)=>list.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===val?' selected':'')+'>'+esc(v)+'</option>').join('');
 function exampleTrip(p,station,dir){
   const base=findRoute(p.id);
   let indices=p.stops.map(n=>base.stations.findIndex(s=>s[0]===n));
   const from=base.stations.findIndex(s=>s[0]===station);
-  const reverse=dir<0 || (!dir && end(indices)===from);
+  const reverse=p.direction?p.direction<0:dir<0 || (!dir && end(indices)===from);
   if(reverse)indices.reverse();
   if(indices.includes(from)&&end(indices)!==from)indices=indices.slice(indices.indexOf(from));
   return {id:p.id,start:indices[0],finish:end(indices),indices,kind:p.kind,name:p.name,number:''};
@@ -323,11 +318,17 @@ function editJourney(now=journey,exampleSelected=false){
   }
   const listPresets=()=>{
     const available=window.JRProfiles.flatMap((p,i)=>p.id===base.id?[[i,p.kind+' '+p.name+'　'+p.label]]:[]);
+    if(base.company.includes('JR')&&!base.id.includes('shinkansen')&&base.id!=='hakata-minami'){
+      available.unshift(['all-stops','普通　選択区間の各駅に停車']);
+    }
     $('presetField').hidden=!available.length;
     $('preset').innerHTML=options([['','列車ごとの例を読み込む'],...available],'');
   };
   $('preset').onchange=e=>{
     if(e.target.value==='')return;
+    if(e.target.value==='all-stops'){
+      kind.value='普通';setStops();toggleName();$('stoplist').open=true;e.target.value='';return;
+    }
     const p=window.JRProfiles[+e.target.value],from=base.stations[+a.value][0];
     const dir=p.stops.includes(from)&&from!==p.stops[0]&&from!==end(p.stops)?Math.sign(+b.value- +a.value):0;
     const plan=exampleTrip(p,from,dir);
@@ -367,7 +368,7 @@ function editJourney(now=journey,exampleSelected=false){
   };
 }
 $('settings').onclick=()=>editJourney();
-$('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0]);
+$('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0],journey.selectedDirection,journey.date);
 const normalize=s=>s.normalize('NFKC').replace(/[ 　・()]/g,'');
 const near=(s,p)=>Math.hypot(s[1]-p[1],s[2]-p[2])<.006;
 function asRoute(trip,stopIndex){
@@ -408,13 +409,15 @@ window.chooseTrip=(trip,stopIndex)=>{
       const indices=path.indices.slice(stopIndex);
       const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
         start:indices[0],finish:end(indices),indices,tripRouteId:trip.selectedLine||trip.routeId};
+      j.selectedDirection=trip.selectedDirection;j.date=trip.date;
       if(!findRoute(j.id))j.custom=path.r;
       load(j);modal.close();if(gps)startGPS();return;
     }
   }
   const custom=asRoute(trip,stopIndex);
   const j={id:custom.id,custom,start:0,finish:custom.stations.length-1,indices:custom.stations.map((s,i)=>i),kind:decks.kind.includes(trip.kind)?trip.kind:'普通',name:trip.name||'',number:trip.number||'',tripRouteId:trip.routeId};
-  for(const [s] of custom.stations)if(!decks.station.includes(s))decks.station.push(s);
+  j.selectedDirection=trip.selectedDirection;j.date=trip.date;
+  for(const [s,,,y] of custom.stations)Board.addStation(s,y);
   if(trip.company==='福岡市地下鉄'&&end(custom.stations)[0]==='姪浜'&&
      findRoute('chikuhi').stations.some((s,i)=>i>0&&s[0]===trip.destination)){
     j.through=trip.destination;
@@ -427,13 +430,15 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
-  <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の小さな駅名を押すと、距離の表示先を変更できます。選んだ駅を過ぎると、前方の駅に切り替わります。</p>
-  <p>フリップは一方向に回転します。大量の札を送るときは途中の描画を省略します。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>
+  <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の距離計の駅名を押すと、乗車区間の前方にある駅を指定できます。「全国の駅」から選ぶと直線距離を表示します。</p>
+  <p>すべての駅名欄に同じ駅名札を収録しています。車内表示は前方向に進み、長い切り替えは早送りします。「駅名フリップ」では全札を1枚ずつ確認できます。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>
   <h3>デモ走行</h3>
   <p>初期画面は九州新幹線の走行例です。再生・一時停止ボタンと「次の駅へ」で接近や停車を試せます。距離の進み方を早めた模擬走行で、実際の運行時刻と連動しません。GPSを停止するとデモに戻ります。</p>
   <h3>精度と収録範囲</h3>
-  <p>距離は線路形状に沿った概算です。線路情報がない区間と取り込みデータは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
-  <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。普通・快速など未収録の便は「列車設定」で停車駅を指定できます。鉄道用GTFSファイルは「駅別時刻表」から取り込めます。</p>
+  <p>距離は線路形状に沿った概算です。線路情報がない区間と汎用GTFSは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
+  <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの普通・快速・新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。</p>
+  <h3>JRの普通・快速を追加する</h3>
+  <p>「駅別時刻表」→「JR普通・快速を追加」で全国鉄道のZIPをダウンロードし、解凍せずに「ZIPを選択して保存」を押します。九州の対象便を端末に保存し、オフラインでも表示できます。種別は停車駅などからの推定です。未収録の便は「列車設定」で停車駅を指定できます。</p>
   <p>国土交通省「国土数値情報（鉄道データ）2024年度」と Seo-4d696b75「station_database v20261130」を加工（CC BY 4.0）。本アプリは鉄道各社の公式サービスではありません。</p>
   <p><a href="sources.html">データの出典と利用条件</a></p>`);
 };

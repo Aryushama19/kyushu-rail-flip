@@ -25,10 +25,11 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 <h1>収録範囲・出典</h1>
 <time datetime="2026-12-13">2026年12月13日 取得</time>
 <h2>JRの参考時刻</h2>
-<p>公表された運行計画と列車別の案内を照合し、列車ごとに乗車できる駅と発車分を整理しました。2026年12月13日分は計463本です。普通・快速の全便、臨時列車、運休・遅延、特別ダイヤは網羅していません。併結する列車も行先・列車名別に数えています。未収録の時刻は「―」で表示します。</p>
+<p>公表された運行計画と列車別の案内を照合し、列車ごとに乗車できる駅と発車分を整理しました。2026年12月13日分は普通・快速123本を含む計586本を内蔵しています。普通・快速の全便、臨時列車、運休・遅延、特別ダイヤは網羅していません。併結する列車も行先・列車名別に数えています。未収録の時刻は「―」で表示します。</p>
 <table>
 <thead><tr><th scope="col">収録区分</th><th scope="col">12月13日</th><th scope="col">対象期間</th></tr></thead>
 <tbody>
+<tr><th scope="row">普通・快速の一部</th><td>123本</td><td>2026/11/20〜2027/2/28</td></tr>
 <tr><th scope="row">九州新幹線・山陽直通</th><td>108本</td><td>2026/9/18〜2027/3/12</td></tr>
 <tr><th scope="row">西九州新幹線・西部特急</th><td>138本</td><td>2026/3/14〜2027/3/12</td></tr>
 <tr><th scope="row">ソニックなど東部特急</th><td>106本</td><td>同上</td></tr>
@@ -36,6 +37,11 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 <tr><th scope="row">博多南線</th><td>53本</td><td>同上</td></tr>
 <tr><th scope="row">D&amp;S列車6種</th><td>24本</td><td>2026/12/1〜2027/2/28</td></tr>
 </tbody></table>
+<p>普通・快速は日南線、吉都線、日豊本線、唐津線、筑肥線、肥薩線、指宿枕崎線、後藤寺線などの一部を収録しました。区間・資料は<a href="https://github.com/Aryushama19/kyushu-rail-flip/blob/main/jr/MUNICIPAL.md">自治体とJRの発表資料</a>と<a href="https://github.com/Aryushama19/kyushu-rail-flip/blob/main/jr/LOCAL.md">快速の運転日と臨時停車</a>をご覧ください。</p>
+<h2>JR普通・快速の追加データ</h2>
+<p>「駅別時刻表」の「JR普通・快速を追加」から<a href="https://jbb.ghsq.de/gtfs/">全国版 jr-gtfs</a>（jp-jr.gtfs.zip）を取得し、端末で読み込めます。九州を走るJR在来線と直通便を抽出して、対象日の保存データを優先表示します。全国版のファイルは本サイトで配布していません。読み込んだファイルを外部に送る機能はありません。</p>
+<p>2026年12月13日確認分は2026年11月20日〜2027年2月28日の2,919パターンです。12月13日分は2,584本。併結後に同じ行先・停車駅・着発時刻となる便は駅別の表示でまとめます。種別は停車駅や列車名からの推定で、詳細画面で変更できます。配信元の更新により期間や内容、対応形式が変わることがあります。運休・臨時列車や全便の反映は保証できません。</p>
+<h2>新幹線・特急など</h2>
 <p>九州新幹線は<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/09/04/20260831_Kyushu_Shinkansen_Timetable_Effective_September_18.pdf">9月18日以降の変更ダイヤ</a>に合わせ、山陽区間は<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2025/12/12/20251212_Spring_2026_timetable_revision.pdf#page=23">2026年春の改正資料</a>で補いました。<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/12/11/20261211_Spring_2027_timetable_revision.pdf#page=8">2027年春の改正資料</a>も参照。山陽新幹線内の列車は九州直通分のみです。</p>
 <p>西九州新幹線と在来線特急はJR九州の<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2025/12/12/20251212_Spring_2026_timetable_revision.pdf#page=27">2026年春の改正発表</a>と<a href="https://www.jrkyushu.co.jp/english/pdf/timetable_20260314_20270228.pdf">英語版の列車案内</a>を参照した参考予定です。リレーかもめ・みどり・ハウステンボス・かささぎ、ソニック・にちりん・にちりんシーガイア・ひゅうが・きらめき、ゆふ・九州横断特急・かいおう・きりしまを収録。資料の違いや日別変更のあるにちりん2号、みどり101・102号などは対象外です。発表以降に変更された場合があります。</p>
 <p>博多南線は<a href="https://www.westjr.co.jp/press/article/items/251212_00_press_daiyakaisei_fukuokaarea_1.pdf#page=2">JR西日本の改正資料</a>と<a href="https://www.city.nakagawa.lg.jp/soshiki/16/shinai-jikoku.html">那珂川市の案内</a>を参照。上りの博多着は未収録です。博多南線とかいおうは12月30日〜1月3日を土休日として計算しています。年末年始は個別の運転日をご確認ください。</p>
@@ -54,7 +60,7 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 </table>
 <p>列車の運行日は日本時間が基準です。深夜の便では、日付が変わった後の時刻を前日の24時台以降として扱う場合があります。臨時便、年末年始などの特別ダイヤ、遅延、運休、改正は反映されないことがあります。ご乗車の際は駅や車内の案内をご確認ください。</p>
 <h2>福岡市地下鉄</h2>
-<p>空港線・箱崎線は2026年4月の終電延長、七隈線は2026年11月21日の改正を反映。平日・土曜・休日の全駅版をもとに、2027年末までの曜日と祝日を適用しています。空港線と箱崎線の直通は箱崎線にまとめています。JR筑肥線に直通する列車の収録区間は、姪浜までの地下鉄区間に限ります。</p>
+<p>空港線・箱崎線は2026年4月の終電延長、七隈線は2026年11月21日の改正を反映。平日・土曜・休日の全駅版をもとに、2027年末までの曜日と祝日を適用しています。空港線と箱崎線の直通は箱崎線にまとめています。地下鉄のデータはJR筑肥線への直通列車も姪浜までです。JRの時刻を含む直通便がある場合はそちらを優先します。</p>
 <p>福岡市交通局の<a href="https://subway.city.fukuoka.lg.jp/subway/about/material.php">福岡市地下鉄時刻表（全駅版）</a>と<a href="https://data.bodik.jp/ja/dataset/caf51a86-c429-4e15-a033-658de1de1945/resource/5a25672e-f6c4-4910-a15a-61d9ecdacb40/download/subway202607-3.csv">福岡市営地下鉄の駅</a>（2026年7月）を<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>に基づいて加工。七隈線の秒数を切り捨て、発着のどちらか一方だけが記載されている駅では同じ分を両方に使用しています。</p>
 <p>祝日は内閣府の<a href="https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html">「国民の祝日」について</a>を参照しています。</p>
 <h2>熊本電鉄</h2>
@@ -63,6 +69,7 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 <p>A系統・B系統。熊本市交通局の<a href="https://gtfs-data.jp/search?target_feed=kumamoto-shiden%2Akumamotoshiden">熊本市電</a>（<a href="https://creativecommons.org/licenses/by/2.1/jp/">CC BY 2.1 JP</a>）から電停の位置・時刻・運行日と例外日を抽出しました。対象期間は2025年6月1日から2027年3月31日です。</p>
 
 <h2>路線・駅と距離</h2>
+<p>駅名フリップと距離計の「全国の駅」には全国9,039地点、8,502種類の駅名を収録しています。九州7県は1,006地点、994種類です。休止区間や一部の旧鉄道駅も含みます。乗車案内と駅別時刻表は対象路線で利用できます。距離計で全国の駅を指定した場合は直線距離です。<a href="https://github.com/Aryushama19/kyushu-rail-flip/blob/main/tools/STATIONS.md">駅名と位置の収録基準・加工内容</a></p>
 <p>九州7県を中心に直通経路、山陽新幹線の九州外区間を含む73経路と987種類の駅名を収録。同一名称の駅はまとめて数えています。肥薩線の収録範囲は吉松〜隼人、日田彦山線は小倉〜添田です。運休区間・臨時駅・片方向のみ停まる駅を含め、最新の運行状況は各社の案内でご確認ください。</p>
 <p>国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報「鉄道データ（N02）」2024年度版</a>の駅位置と鉄道区間を<a href="https://github.com/antfu/mlit-json/tree/8e19627dc5db492ea4a3d9fd8501d5ccb862ef28/data">antfu/mlit-json の変換データ</a>から抽出しています。<a href="https://github.com/Seo-4d696b75/station_database/tree/v20261130">Seo-4d696b75 / station_database v20261130</a>（駅データ.jpなどを利用）の駅名、読み、停車順、座標を加工しています。ともに<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。</p>
 <p>支線と直通経路を整理し、一部の駅名・読み・位置を補正しました。駅間経路の形状を簡略化した上で、距離を推定しています。加工した路線データも CC BY 4.0 で提供します。国土交通省や各鉄道事業者が作成・監修したアプリではありません。</p>

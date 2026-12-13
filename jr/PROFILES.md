@@ -4,6 +4,8 @@
 
 停車駅は号数・曜日・方向・臨時停車などで変わります。向きを反転した場合も、乗車前に[JR九州の駅別時刻表](https://www.jrkyushu-timetable.jp/)や駅の案内と照合してください。リレーかもめとかもめは武雄温泉で乗り換えます。観光列車のイベント等のための一時停車は含めていません。
 
+26経路に95種類の設定例があります。追加した普通・快速・区間快速の停車駅例と参照資料は[普通と快速の資料](LOCAL.md)に記載しています。
+
 ## 参照先
 
 路線と駅名はアプリの路線データに準拠し、[JR九州の路線図](https://www.jrkyushu.co.jp/railway/routemap/index.html)、[JR九州の列車紹介](https://www.jrkyushu.co.jp/trains/)、[ソニックの案内](https://www.jrkyushu.co.jp/english/train/sonic.html)や以下の列車別案内で運転区間・停車駅を確認しました。リンクには民間の鉄道案内も含みます。

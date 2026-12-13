@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 require('../routes.js');
-for(const file of ['links','profiles','ds','shinkansen','west','east','extra','index'])require('../jr/'+file+'.js');
+for(const file of ['links','local-profiles','profiles','ds','shinkansen','west','east','extra','index'])require('../jr/'+file+'.js');
 const {JRRail,Routes,JRProfiles,jrStationLink}=window;
 const sunday='2026-12-13';
 const trips=JRRail.trips(sunday);
@@ -73,7 +73,7 @@ test('博多南線の平日・土曜・日祝切替、観光列車の運転日',
   assert.ok(!window.JRDesignTrips('2027-01-01').some(t=>t.name==='海幸山幸'));
 });
 test('手動用の停車駅例とJRの公式駅別リンク',()=>{
-  assert.equal(JRProfiles.length,37);
+  assert.equal(JRProfiles.length,95);
   const urls=new Set();
   for(const r of Routes)for(const [name] of r.stations){
     const url=jrStationLink(r.id,name);
