@@ -1,0 +1,118 @@
+/* 駅掲示の時刻表。分の欄は小さな画面でも指で選択できる大きさを保つ。 */
+dialog:has(#stationSheet){width:min(96vw,870px);max-width:98vw;max-height:94dvh}
+dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid #53595e}
+#body:has(#stationSheet){padding:.7em 1.2em .9em}
+#stationSheet{--paper:#fcfaf2;--navy:#18334c;--rail:#dce4e8;--print:#1a2936;--accent:#e9bf7a}
+#stationSheet button{letter-spacing:0}
+#stationSheet label{margin:0;font-size:13px}
+#stationSheet input,#stationSheet select{padding:.4em .5em;margin-top:4px}
+#stationSheet select{text-overflow:ellipsis}
+.tt-top,.tt-footer,.tt-days,.tt-index,#ttContext,#ttLegend,.tt-sign{display:flex;align-items:center;justify-content:space-between;gap:.65em}
+.tt-top{margin-bottom:.55em}
+.tt-top button,.tt-footer button{background:none;padding:.35em .65em;min-height:35px;color:#e7e4da;border-color:#575d62;font-size:.88em}
+#findStation{color:var(--gold);border-color:#927951}
+#ttFind{margin-bottom:1em}
+#ttHits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));max-height:28dvh;overflow:auto}
+#ttHits button{display:flex;justify-content:flex-start;min-width:0;text-align:left;padding:.6em;font-size:.95em}
+#ttHits small{overflow:hidden;text-overflow:ellipsis;color:#c3c8ca}
+.tt-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:.6em}
+.tt-days{margin:.8em 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(10em,14em)}
+#ttDays,#directionSelect{display:flex;align-items:stretch}
+#ttDays button,#directionSelect button{flex:1;min-width:0;padding:.35em .3em;min-height:40px;background:#1a1e22}
+#ttDays button+button,#directionSelect button+button{border-left:0}
+#ttDays button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#241b0e}
+#stationSheet #daySelect{margin:0;min-height:40px;height:40px;text-align:center;color-scheme:dark}
+.tt-sign{background:var(--navy);padding:.75em 1.25em;border-top:4px solid var(--accent);gap:.4em;color:#fff}
+.tt-sign>div:first-child{display:flex;gap:.65em;align-items:baseline;flex-wrap:wrap;line-height:1.2;max-width:65%;overflow-wrap:anywhere}
+#ttStation{font-size:1.8em;letter-spacing:.12em}
+#ttReading{font-size:.88em;color:#d5e3eb;letter-spacing:.12em}
+#ttLine{font-weight:bold;font-size:1.1em;letter-spacing:.08em;text-align:right;overflow-wrap:anywhere}
+#directionSelect{gap:1px;flex-wrap:wrap;background:#555f6a}
+#directionSelect button{flex:1 0 min(130px,45%);min-height:42px;text-wrap:wrap;overflow-wrap:anywhere;font-weight:bold;border:0;color:#ccd6dd;background:#273e51}
+#directionSelect button[aria-pressed=true]{color:#112536;background:#f1ce8e;box-shadow:inset 0 -3px 0 #c18f44}
+#directionSelect button:hover{outline:1px solid var(--gold);outline-offset:-1px}
+#ttContext{font-size:.87em;padding:.6em .1em .35em;color:#d1d5d7;line-height:1.5}
+#ttContext a{white-space:nowrap}
+#ttManual summary{font-size:.9em}
+.tt-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:.4em;margin-bottom:.8em}
+.tt-presets button{white-space:normal;text-align:left;font-size:.92em;justify-content:flex-start}
+#ttPaper{background:var(--paper);color:var(--print);margin-top:.45em;--rule:#8c9ca6}
+.tt-index{font-size:.95em;font-weight:bold;padding:.46em .85em;background:#e1e7ea;gap:.45em}
+#ttSummary{flex:1}
+.tt-index button{border:1px solid #8394a2;min-height:34px;background:white;padding:.35em .68em;color:#18334c;font-size:.95em}
+.tt-index button:hover:not(:disabled){color:#fff;background:var(--navy);border-color:var(--navy)}
+#ttLegend{font-size:.86em;justify-content:flex-start;gap:.85em;flex-wrap:wrap;padding:.62em 1em}
+#ttLegend span{font-weight:700;color:var(--inkColor);white-space:nowrap}
+#ttLegend span:before{content:'';display:inline-block;margin-right:.32em;width:.63em;height:.63em;background:currentColor}
+#ttLegend small{margin-left:auto;font-size:.96em}
+.ink-local{--inkColor:#132c42}.ink-blue{--inkColor:#0056a3}.ink-pink{--inkColor:#a51465}.ink-red{--inkColor:#b33122}.ink-green{--inkColor:#006445}
+.departureGrid{table-layout:fixed}
+.departureGrid th,.departureGrid td{padding:0;text-align:center;border:0;border-bottom:1px solid var(--rule)}
+.departureGrid th{background:var(--navy);color:white;letter-spacing:.05em}
+.departureGrid th:first-child{width:3.8em}
+.departureGrid thead th{position:sticky;top:-1.26em;z-index:2;padding:.45em .55em;font-size:.9em}
+.departureGrid thead th+th{text-align:left;background:#344f64;padding-inline:1.1em}
+.departureGrid thead small{font-weight:500}
+.departureGrid tbody th{font:700 1.35em/1 Arial,sans-serif}
+.departureGrid tbody tr:nth-child(even){background:#eef2f2}
+.departureGrid tbody tr:nth-child(even) th{background:#284961}
+.minuteRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.55em,1fr));gap:0;align-items:stretch;padding:3px;min-height:46px;text-align:center}
+#ttResults button.tripitem{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:transparent;color:var(--inkColor);padding:4px 1px;min-height:46px;border:1px solid transparent;white-space:normal;overflow-wrap:anywhere;line-height:1.12;min-width:0}
+#ttResults .tripitem strong{font:700 1.64em/.98 Arial,sans-serif;letter-spacing:.015em}
+#ttResults .tripitem small{font-size:.75em;font-weight:600;color:var(--print)}
+#ttResults .tripitem span{font-size:.68em;font-weight:600}
+#ttResults button.soon{border-color:#c48724;background:#ffedb3}
+#ttResults button.tripitem:focus-visible,#ttResults button.tripitem:hover:not(:disabled){color:var(--inkColor);background:#ffe3a0;border:1px solid #955912;outline:1px solid #955912;outline-offset:-1px}
+.tt-footer{margin-top:1em;font-size:.9em}
+@media(max-width:600px){
+  dialog:has(#stationSheet){width:100vw;max-width:100vw;max-height:100dvh;border-inline:none}
+  dialog:has(#stationSheet) .dialoghead{padding:.32em 1em}
+  #body:has(#stationSheet){padding:.55em .75em max(.75em,env(safe-area-inset-bottom))}
+  #stationSheet .tt-top button{min-height:36px}
+  #stationSheet select{padding-inline:.35em}
+  .tt-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+  .tt-days{grid-template-columns:1fr minmax(9.8em,43%);gap:.5em}
+  #ttDays button{font-size:.93em}
+  .tt-sign{padding:.7em .85em}
+  #ttStation{font-size:1.55em}
+  .tt-sign>div:first-child{gap:.35em}
+  #ttLine{font-size:.98em}
+  #ttContext{font-size:.82em}
+  .tt-index{padding:.4em .55em;font-size:.89em}
+  #ttLegend{gap:.35em .85em;padding:.52em .72em;font-size:.79em}
+  #ttLegend small{margin-left:0}
+  .departureGrid thead th{top:-.62em}
+  .departureGrid th:first-child{width:3.05em}
+  .minuteRow{grid-template-columns:repeat(auto-fill,minmax(4.35em,1fr));padding:2px}
+}
+@media(max-width:370px){
+  .tt-index{gap:.25em;font-size:.84em}
+  #ttStation{font-size:1.35em}
+  #ttReading{display:none}
+  .tt-index button{padding:.35em}
+  #stationSheet .tt-days{grid-template-columns:minmax(0,1fr) 134px}
+  #stationSheet #daySelect{padding-inline:1px}
+  #ttDays button{font-size:.87em}
+  #ttContext{font-size:.78em}
+}
+
+#ttHelp{font-size:.84em;color:#c1c3c6}
+#ttResults tbody tr{scroll-margin-top:2.5em}
+#ttResults .tripitem span{line-height:1.18}
+@media(min-width:800px){
+  #ttResults.split{display:grid;grid-template-columns:1fr 1fr;align-items:start;column-gap:3px;background:#e1e7ea}
+  #ttResults.split table{background:var(--paper)}
+}
+@media(max-width:799px){#ttResults table+table thead{display:none}}
+@media(max-width:600px){
+  .tt-footer{gap:.35em;font-size:.84em}
+  .tt-footer button{padding:.35em .4em}
+  .tt-top{margin-bottom:.35em}
+  #player button,#audio{min-width:9.4cqw}
+  .toolbar button{min-height:38px}
+  #ttResults .minuteRow:has(.tripitem span){grid-template-columns:repeat(auto-fill,minmax(5em,1fr))}
+}
+@media(max-width:359px){
+  .tt-footer{flex-wrap:wrap}
+  #player button,#audio{min-width:8.5cqw}
+}

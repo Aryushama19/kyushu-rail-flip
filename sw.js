@@ -1,7 +1,7 @@
-const version='r2';
+const version='r3';
 const prefix='kyushu-rail-flip:'+self.registration.scope+':';
 const current=prefix+version;
-const list=['./','index.html','style.css','display.js','app.js','navigation.js','gtfs.js','schedule-ui.js','routes.js','timetable.js','sources.html','icon.svg','manifest.webmanifest'];
+const list=['./','index.html','style.css','station.css','jr/links.js','jr/profiles.js','jr/ds.js','jr/shinkansen.js','jr/west.js','jr/east.js','jr/extra.js','jr/index.js','display.js','app.js','navigation.js','gtfs.js','schedule-ui.js','routes.js','timetable.js','sources.html','icon.svg','manifest.webmanifest'];
 const urls=list.map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(current);

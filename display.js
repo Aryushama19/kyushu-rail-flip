@@ -4,7 +4,7 @@ window.Board=(()=>{
   const stations=new Map();
   window.Routes.forEach(r=>r.stations.forEach(([s,,,y])=>stations.set(s,y)));
   const names=['','さくら','つばめ','みずほ','かもめ','のぞみ','ひかり','こだま','ソニック','にちりん','にちりんシーガイア','ひゅうが','きりしま','リレーかもめ','みどり','ハウステンボス','かささぎ','かいおう','ゆふ','ゆふいんの森','あそぼーい！','九州横断特急','あそ','Ａ列車で行こう','あそぼーい！','海幸山幸','指宿のたまて箱','ふたつ星４０４７','３６ぷらす３','かんぱち','いちろく','有明','シーサイドライナー','なのはな','マリンライナー西戸崎','SL人吉','おれんじ食堂','しまてつカフェトレイン'];
-  const stationDeck=['',...stations.keys()], serviceDeck=[...new Set(names)], numbers=['',...Array.from({length:9999},(_,i)=>(i+1)+'号')];
+  const stationDeck=['',...stations.keys()], serviceDeck=[...new Set([...names,...window.JRProfiles.map(p=>p.name),"A列車で行こう"])], numbers=['',...Array.from({length:9999},(_,i)=>(i+1)+'号')];
   const phases={'ただいま':'NOW AT','次は':'NEXT','まもなく':'ARRIVING','次は 終点':'NEXT · LAST','まもなく 終点':'ARRIVING · LAST','測位中':'LOCATING','位置不明':'NO SIGNAL'};
   const decks={station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
   const sounds={on:false,ac:null};

@@ -53,7 +53,9 @@ function orient(base,a,b){
   const low=Math.min(a,b),high=Math.max(a,b),stations=base.stations.slice(low,high+1);
   const segments=(base.segments||[]).slice(low,high);
   if(a>b){stations.reverse();segments.reverse();for(let i=0;i<segments.length;i++)segments[i]=segments[i].slice().reverse()}
-  return {...base,stations,segments};
+  const lines=base.lines?.slice(low,high);
+  if(lines&&a>b)lines.reverse();
+  return {...base,stations,segments,lines};
 }
 function remember(){
   try{localStorage.setItem('kyushu-guide:journey:v1',JSON.stringify({journey,target}))}catch{}
@@ -82,6 +84,8 @@ const boundaries={
   'hakata-htb':['鹿児島本線','鳥栖','長崎本線','江北','佐世保線','早岐','大村線'],
   'hakata-hizenkashima':['鹿児島本線','鳥栖','長崎本線'],
   'hakata-yufu':['鹿児島本線','久留米','久大本線','大分','日豊本線'],
+  'misumi':['鹿児島本線','宇土','三角線'],
+  'nichinan':['日豊本線','南宮崎','日南線'],
   'aso':['豊肥本線','大分','日豊本線'],
   'sasebo-nagasaki':['佐世保線','早岐','大村線','諫早','長崎本線'],
   'subway-chikuhi':['福岡市地下鉄空港線','姪浜','筑肥線'],
@@ -94,6 +98,7 @@ const boundaries={
 function activeLine(){
   const idx=nav.km.findIndex(k=>k>km+.002);
   const seg=idx<0?route.stations.length-2:Math.max(0,idx-1);
+  if(route.lines?.[seg])return route.lines[seg];
   const ends=[route.stations[seg][0],route.stations[seg+1][0]];
   if(journey.tripRouteId==='line-99906')return ends.every(n=>findRoute('line-99905').stations.some(s=>s[0]===n))?'福岡市地下鉄空港線':'福岡市地下鉄箱崎線';
   const parts=boundaries[route.id];
@@ -241,8 +246,24 @@ $('pick').onclick=()=>{
   $('filter').oninput=populate;populate();
 };
 const options=(list,val)=>list.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===val?' selected':'')+'>'+esc(v)+'</option>').join('');
-function editJourney(){
-  const now=journey;
+function exampleTrip(p,station,dir){
+  const base=findRoute(p.id);
+  let indices=p.stops.map(n=>base.stations.findIndex(s=>s[0]===n));
+  const from=base.stations.findIndex(s=>s[0]===station);
+  const reverse=dir<0 || (!dir && end(indices)===from);
+  if(reverse)indices.reverse();
+  if(indices.includes(from)&&end(indices)!==from)indices=indices.slice(indices.indexOf(from));
+  return {id:p.id,start:indices[0],finish:end(indices),indices,kind:p.kind,name:p.name,number:''};
+}
+window.editStationTrip=(id,station,dir,p)=>{
+  if(p){editJourney(exampleTrip(p,station,dir),true);return}
+  const base=findRoute(id);
+  const start=base.stations.findIndex(s=>s[0]===station);
+  const finish=(dir<0&&start>0)||start===base.stations.length-1?0:base.stations.length-1;
+  const [kind,name]=profiles[id]||['普通',''];
+  editJourney({id,start:Math.max(0,start),finish,kind,name,number:''});
+};
+function editJourney(now=journey,exampleSelected=false){
   const groups=new Map();
   const available=now.custom?[now.custom,...Routes]:Routes;
   for(const r of available){
@@ -251,7 +272,7 @@ function editJourney(){
   }
   const groupOptions=[...groups].map(([k,v])=>'<optgroup label="'+esc(k)+'">'+options(v,now.id)+'</optgroup>').join('');
   present('列車設定',`
-  <button id="fromSchedule" class="wide"><svg><use href="#timetable"/></svg>時刻表から列車を選ぶ</button>
+  <button id="fromSchedule" class="wide"><svg><use href="#timetable"/></svg>駅別時刻表から列車を選ぶ</button>
   <hr>
   <form id="edit">
   <label>路線・直通経路<select id="line">${groupOptions}</select></label>
@@ -260,6 +281,7 @@ function editJourney(){
     <button id="switch" type="button" title="乗車駅と行先を入れ替え" aria-label="乗車駅と行先を入れ替え"><svg><use href="#swap"/></svg></button>
     <label><span id="finishLabel">行先</span><select id="finish"></select></label>
   </div>
+  <label id="presetField" hidden>停車駅の例<select id="preset"></select></label>
   <div class="fields names">
     <label>種別<select id="type">${options(decks.kind.map(n=>[n,n]),now.kind)}</select></label>
     <label>列車名<input id="name" value="${esc(now.name)}" maxlength="30" placeholder="任意" list="names" autocomplete="off"></label>
@@ -299,14 +321,29 @@ function editJourney(){
     if(name.disabled)name.value=number.value='';
     updateSummary();
   }
-  setStations(now.start,now.finish);setStops(now.indices);toggleName();
+  const listPresets=()=>{
+    const available=window.JRProfiles.flatMap((p,i)=>p.id===base.id?[[i,p.kind+' '+p.name+'　'+p.label]]:[]);
+    $('presetField').hidden=!available.length;
+    $('preset').innerHTML=options([['','列車ごとの例を読み込む'],...available],'');
+  };
+  $('preset').onchange=e=>{
+    if(e.target.value==='')return;
+    const p=window.JRProfiles[+e.target.value],from=base.stations[+a.value][0];
+    const dir=p.stops.includes(from)&&from!==p.stops[0]&&from!==end(p.stops)?Math.sign(+b.value- +a.value):0;
+    const plan=exampleTrip(p,from,dir);
+    kind.value=plan.kind;name.value=plan.name;number.value='';
+    setStations(plan.start,plan.finish);setStops(plan.indices);toggleName();$('stoplist').open=true;
+    e.target.value='';
+  };
+  setStations(now.start,now.finish);setStops(now.indices);toggleName();listPresets();
+  $('stoplist').open=exampleSelected;
   $('line').onchange=e=>{
     base=available.find(r=>r.id===e.target.value);
     const [k,n]=profiles[base.id]||['普通',''];
     kind.value=k;name.value=n;number.value='';
     const suggestion=({'hakata-oita':'大分','hakata-takeo':'武雄温泉'})[base.id];
     const last=base.stations.findIndex(s=>s[0]===suggestion);
-    setStations(0,last<1?base.stations.length-1:last);setStops();toggleName();
+    setStations(0,last<1?base.stations.length-1:last);setStops();toggleName();listPresets();
   };
   a.onchange=b.onchange=()=>setStops();
   $('switch').onclick=()=>{const old=selected();[a.value,b.value]=[b.value,a.value];
@@ -329,7 +366,7 @@ function editJourney(){
     load(j);modal.close();if(gps)startGPS();
   };
 }
-$('settings').onclick=editJourney;
+$('settings').onclick=()=>editJourney();
 $('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0]);
 const normalize=s=>s.normalize('NFKC').replace(/[ 　・()]/g,'');
 const near=(s,p)=>Math.hypot(s[1]-p[1],s[2]-p[2])<.006;
@@ -364,7 +401,18 @@ function asRoute(trip,stopIndex){
   return {id,name:known?.name||trip.line,company:trip.company,stations:points,segments:paths};
 }
 window.chooseTrip=(trip,stopIndex)=>{
-  const gps=mode==='gps',custom=asRoute(trip,stopIndex);
+  const gps=mode==='gps';
+  if(trip.company.includes('JR') && findRoute(trip.routeId)){
+    const path=window.JRRail.calling(trip);
+    if(path){
+      const indices=path.indices.slice(stopIndex);
+      const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
+        start:indices[0],finish:end(indices),indices,tripRouteId:trip.selectedLine||trip.routeId};
+      if(!findRoute(j.id))j.custom=path.r;
+      load(j);modal.close();if(gps)startGPS();return;
+    }
+  }
+  const custom=asRoute(trip,stopIndex);
   const j={id:custom.id,custom,start:0,finish:custom.stations.length-1,indices:custom.stations.map((s,i)=>i),kind:decks.kind.includes(trip.kind)?trip.kind:'普通',name:trip.name||'',number:trip.number||'',tripRouteId:trip.routeId};
   for(const [s] of custom.stations)if(!decks.station.includes(s))decks.station.push(s);
   if(trip.company==='福岡市地下鉄'&&end(custom.stations)[0]==='姪浜'&&
@@ -376,7 +424,7 @@ window.chooseTrip=(trip,stopIndex)=>{
 $('about').onclick=()=>{
   present('使い方・収録データ',`
   <h3>車内で使う</h3>
-  <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。収録済みの列車は「時刻表」からも選べます。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
+  <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
   <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の小さな駅名を押すと、距離の表示先を変更できます。選んだ駅を過ぎると、前方の駅に切り替わります。</p>
@@ -385,7 +433,7 @@ $('about').onclick=()=>{
   <p>初期画面は九州新幹線の走行例です。再生・一時停止ボタンと「次の駅へ」で接近や停車を試せます。距離の進み方を早めた模擬走行で、実際の運行時刻と連動しません。GPSを停止するとデモに戻ります。</p>
   <h3>精度と収録範囲</h3>
   <p>距離は線路形状に沿った概算です。線路情報がない区間と取り込みデータは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
-  <p>九州を中心に${Routes.length}経路を収録。時刻表は福岡市地下鉄・熊本市電・熊本電鉄の7路線・系統です。JR九州など未収録の路線では、停車駅を手動設定するか、手元の鉄道用GTFSファイルを「時刻表」から取り込んでください。</p>
+  <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。普通・快速など未収録の便は「列車設定」で停車駅を指定できます。鉄道用GTFSファイルは「駅別時刻表」から取り込めます。</p>
   <p>国土交通省「国土数値情報（鉄道データ）2024年度」と Seo-4d696b75「station_database v20261130」を加工（CC BY 4.0）。本アプリは鉄道各社の公式サービスではありません。</p>
   <p><a href="sources.html">データの出典と利用条件</a></p>`);
 };

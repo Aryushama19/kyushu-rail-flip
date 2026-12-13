@@ -16,9 +16,7 @@
   const source='<a href="./sources.html">収録範囲・出典</a>';
   const feeds=new Map();
   let opening, loaded, storageWarning='', importing=false;
-  let filter={line:'line-99905',station:'博多',destination:'',...now()};
-  const baseRoutes=new Map();
-  const pageSize=12;
+  let filter={line:'line-99905',station:'博多',direction:'',...now()};
 
   function db() {
     if (!opening) opening=new Promise((resolve,reject)=>{
@@ -68,23 +66,56 @@
   }
   function catalogue() {
     const groups=new Map();
-    for (const t of window.KyushuTimetable.trips(filter.date)) {
-      if (!groups.has(t.routeId)) {
-        const info={id:t.routeId,label:t.company+'　'+t.line,line:t.line};
-        baseRoutes.set(t.routeId,info);
-        groups.set(t.routeId,{...info,trips:[]});
-      }
-      groups.get(t.routeId).trips.push(t);
+    function register(r,imported=false){
+      const names=r.stations.map(s=>s[0]);
+      const label=r.name.startsWith(r.company)?r.name:r.company+' '+r.name;
+      groups.set(r.id,{id:r.id,route:r,label,imported,jr:!imported&&r.company.includes('JR'),
+        names:new Set(names),entries:new Map()});
     }
-    for (const [id,info] of baseRoutes) if (!groups.has(id)) groups.set(id,{...info,trips:[]});
-    const order=window.KyushuTimetable.lines||[];
-    const result=[...groups.values()].sort((a,b)=>order.indexOf(a.line)-order.indexOf(b.line));
+    for(const r of window.Routes)register(r);
+    function put(id,name,entry){
+      const group=groups.get(id);
+      if(!group)return;
+      group.names.add(name);
+      if(!group.entries.has(name))group.entries.set(name,[]);
+      group.entries.get(name).push(entry);
+    }
+    window.JRRail.index(filter.date,put);
+    function indexTrip(trip){
+      const r=groups.get(trip.routeId).route;
+      const times=trip.stops;
+      for(let index=0;index<times.length-1;index++){
+        const [station,,,a,time]=times[index];
+        if(!Number.isFinite(time))continue;
+        const next=times[index+1][0];
+        const entry={trip,index,time};
+        const directionOn=route=>{
+          const i=route.stations.findIndex(s=>s[0]===station),j=route.stations.findIndex(s=>s[0]===next);
+          return i<0||j<0?0:Math.sign(j-i);
+        };
+        let direction=directionOn(r);
+        if(trip.routeId==='line-99906'){
+          // 箱崎線直通の中洲川端以西は空港線にも掲載する。
+          const airport=directionOn(groups.get('line-99905').route);
+          if(airport){
+            put('line-99905',station,{...entry,direction:airport});
+            direction=-airport;
+          }
+        }
+        put(r.id,station,{...entry,direction});
+      }
+    }
+    for(const t of window.KyushuTimetable.trips(filter.date))indexTrip(t);
     for (const feed of feeds.values()) {
       for (const group of feed.groups) {
-        result.push({...group,imported:true,trips:group.trips.filter(t=>window.RailGTFS.active(feed.data,t,filter.date))});
+        register({id:group.id,name:group.label,company:'',stations:[]},true);
+        for(const t of group.trips)if(window.RailGTFS.active(feed.data,t,filter.date))indexTrip(toTrip(t,group.id));
+        if(!groups.get(group.id).names.size){
+          for(const t of group.trips)for(const s of t.stations.slice(0,-1))groups.get(group.id).names.add(s[0]);
+        }
       }
     }
-    return result;
+    return [...groups.values()];
   }
 
   // Native options keep user-supplied route and stop names as literal text.
@@ -103,6 +134,7 @@
     if (t.destination!==end) notice.push('停車駅と時刻の案内は'+end+'までです。終点までの距離は'+t.destination+'までを含みます。');
     if (t.estimated) notice.push('運行間隔をもとにした目安の時刻です。');
     if (t.note) notice.push(t.note);
+    if(t.company.includes('JR'))notice.push('JRの参考時刻です。未収録の時刻は「―」で表示します。乗車前に公式案内をご確認ください。');
     const lines=t.stops.map(([name,,,a,d],i)=>
       '<tr'+(i===index?' class="match"':'')+'><td style="overflow-wrap:anywhere">'+esc(name)+(i===index?'　乗車':'')+
       '</td><td>'+(i===0?'―':esc(hm(a)))+'</td><td>'+(i===t.stops.length-1?'―':esc(hm(d)))+'</td></tr>').join('');
@@ -113,122 +145,241 @@
       '<table><thead><tr><th scope="col">停車駅</th><th scope="col">着</th><th scope="col">発</th></tr></thead><tbody>'+lines+'</tbody></table>'+
       '<div class="formfoot"><button id="ttBack">一覧へ</button><button class="primary" id="ttChoose" style="flex:2">この列車を選択</button></div>');
     byId('ttBack').onclick=back;
-    byId('ttChoose').onclick=()=>window.chooseTrip({...t,date:filter.date},index);
+    byId('ttChoose').onclick=()=>window.chooseTrip({...t,date:filter.date,selectedLine:filter.line},index);
   }
 
-  function search(limit=pageSize,scroll=0) {
-    window.present('時刻表',
-      '<div class="inline" style="margin-bottom:1em"><span>'+source+'</span><button id="manageFeeds">GTFSを追加・管理</button></div>'+
-      '<p id="ttNotice" class="notice" hidden></p>'+
-      '<label>路線<select id="lineSelect"></select></label>'+
-      '<div class="fields"><label>乗車駅<select id="stationSelect"></select></label><label>方向・行先<select id="directionSelect"></select></label></div>'+
-      '<div class="fields"><label>運行日（日本時間）<input id="daySelect" type="date" min="1900-01-01" max="2099-12-31" required></label>'+
-      '<label>発時刻以降<input id="timeSearch" type="time" required></label></div>'+
-      '<div style="display:flex;align-items:center;gap:.45em"><label style="display:flex;align-items:center;gap:.4em;flex:1;margin:0">'+
-      '<input id="nextDayTime" type="checkbox">翌日（24時〜）</label><button id="ttFirst">始発</button><button id="ttNow">現在</button></div>'+
-      '<hr><div id="ttSummary" class="hint" role="status"></div><div id="ttResults"></div>'+
-      '<button class="wide" id="ttMore" hidden>さらに表示</button>');
-    const date=byId('daySelect'),time=byId('timeSearch'),nextDay=byId('nextDayTime');
-    const line=byId('lineSelect'),station=byId('stationSelect'),direction=byId('directionSelect');
-    const results=byId('ttResults'),more=byId('ttMore'),count=byId('ttSummary');
-    let groups, trips, entries, matches;
-    const drawItems=(start=0)=>{
-      if (!start) results.replaceChildren();
-      for (let i=start;i<Math.min(matches.length,limit);i++) {
-        const entry=matches[i],t=entry.trip, last=t.stops.at(-1);
-        const button=document.createElement('button');
-        button.className='tripitem';
-        const endLabel=hm(last[3])+' '+last[0]+'着'+(t.destination!==last[0]?'まで収録':'');
-        button.innerHTML='<strong>'+esc(hm(entry.time))+'</strong><span>'+esc(t.destination)+' 行<br><small>'+
-          esc((t.estimated?'目安　':'')+service(t)+'　'+endLabel)+'</small></span><svg aria-hidden="true"><use href="#arrow"/></svg>';
-        button.onclick=()=>{
-          const saved=byId('body').scrollTop;
-          detail(entry,()=>search(limit,saved));
-        };
-        results.append(button);
-      }
-      more.hidden=matches.length<=limit;
+  const dayTypes=['平日','土曜','日祝'];
+  const directionId=e=>String(e.direction||('to-'+e.trip.destination));
+  function directionLabel(entries){
+    const first=entries[0],id=filter.line,dir=first.direction,name=filter.station;
+    if(id==='kyushu-shinkansen'){
+      const order=window.Routes.find(r=>r.id===id).stations.map(s=>s[0]);
+      const at=order.indexOf(name),k=order.indexOf('熊本');
+      if(dir>0)return (at<k?'熊本・':'')+'鹿児島中央方面';
+      return (at>k?'熊本・':'')+'博多'+(at<=k&&entries.some(e=>e.trip.destination==='新大阪')?'・新大阪':'')+'方面';
+    }
+    if(id==='kagoshima'&&name==='博多')return dir===1?'二日市・鳥栖方面':'小倉・門司港方面';
+    const freq=new Map();
+    for(const e of entries)freq.set(e.trip.destination,(freq.get(e.trip.destination)||0)+1);
+    return [...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)).slice(0,2).join('・')+'方面';
+  }
+  // Station signs use the readings from the route, never a guessed reading.
+  const kana=text=>text.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).trim();
+  const color=t=>({'みずほ':'red','さくら':'pink','つばめ':'blue','かもめ':'red'}[t.name]||
+    ({'特急':'red','新幹線':'blue','快速':'blue','区快':'green'}[t.kind]||'local'));
+  const shortType=t=>t.kind==='新幹線'&&t.name?t.name:t.kind;
+  function search(scroll=0) {
+    window.present('駅別時刻表',
+      '<section id="stationSheet">'+
+      '<div class="tt-top"><button id="findStation"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>駅名から探す</button>'+
+      '<span id="ttHelp">駅・路線・方面を選択</span></div>'+
+      '<div id="ttFind" hidden><input id="ttQuery" type="search" aria-label="駅名検索" placeholder="駅名・ひらがな・カタカナ" autocomplete="off"><div id="ttHits"></div></div>'+
+      '<div class="tt-fields"><label>乗車駅<select id="stationSelect"></select></label><label>路線・直通経路<select id="lineSelect"></select></label></div>'+
+      '<div class="tt-days"><div id="ttDays" role="group" aria-label="曜日の切り替え"></div><input id="daySelect" type="date" min="1900-01-01" max="2099-12-31" aria-label="運行日（日本時間）" required></div>'+
+      '<div class="tt-sign"><div><strong id="ttStation"></strong><span id="ttReading"></span></div><div id="ttLine"></div></div>'+
+      '<div id="directionSelect" role="group" aria-label="方面"></div>'+
+      '<div id="ttContext"></div><div id="ttManual"></div>'+
+      '<div id="ttPaper"><div class="tt-index"><span id="ttSummary" role="status"></span><button id="ttFirst">始発</button><button id="ttNow">現在時刻</button></div>'+
+      '<div id="ttLegend"></div><div id="ttResults"></div></div>'+
+      '<div class="tt-footer">'+source+'<button id="manageFeeds">GTFSを追加・管理</button><button id="ttTop">上に戻る ↑</button></div></section>');
+    const date=byId('daySelect'),line=byId('lineSelect'),station=byId('stationSelect');
+    const directions=byId('directionSelect'),results=byId('ttResults'),count=byId('ttSummary');
+    const manual=byId('ttManual'),finder=byId('ttFind'),query=byId('ttQuery');
+    let groups,group,entries,trains,anchor=filter.date;
+    const reading=n=>window.Board.stations.get(n)||'';
+    const selectStation=(g,n)=>{
+      filter.station=n;filter.line=g.id;filter.direction='';
+      finder.hidden=true;
+      setRoute();
     };
-    const show=(keepLimit=false)=>{
-      if (!keepLimit) limit=pageSize;
-      filter.time=time.value; filter.afterMidnight=nextDay.checked;
-      filter.destination=direction.value;
-      if (!date.checkValidity() || !time.checkValidity()) {
-        count.textContent='運行日と時刻を指定してください。';
-        results.replaceChildren(); more.hidden=true;return;
+    function find(){
+      const term=kana(query.value).replace(/駅$/,'');
+      const hits=byId('ttHits');
+      hits.replaceChildren();
+      const names=new Map();
+      for(const g of groups)for(const name of g.names) {
+        if(term&&!kana(name).includes(term)&&!kana(reading(name)).includes(term))continue;
+        if(!names.has(name))names.set(name,[]);
+        names.get(name).push(g);
       }
-      const start=minutes(filter.time)+(filter.afterMidnight?1440:0);
-      const trains=entries.filter(e=>!filter.destination || e.trip.destination===filter.destination);
-      matches=trains.filter(e=>e.time>=start);
-      const prefix=dayName(filter.date)+'　'+hm(start)+' 以降';
-      count.textContent=!trips.length ? 'この運行日の時刻表がありません。路線または日付を変更してください。' :
-        !trains.length ? 'この駅からの発車時刻が登録されていません。' :
-        matches.length ? prefix+'　'+matches.length+'便' : '該当する便はありません。この条件の最終は '+hm(trains.at(-1).time)+' 発です。';
-      drawItems();
-    };
-    function setStation(keep=false) {
-      if (!keep) { filter.notice=''; byId('ttNotice').hidden=true }
-      filter.station=station.value;
-      entries=[];
-      for (const trip of trips) {
-        for (let index=0;index<trip.stops.length-1;index++) {
-          const s=trip.stops[index];
-          if (s[0]===filter.station && Number.isFinite(s[4])) entries.push({trip,index,time:s[4]});
+      const rank=n=>n===term||reading(n)===term?0:n.startsWith(term)||reading(n).startsWith(term)?1:2;
+      const order=term?[...names.keys()].sort((a,b)=>rank(a)-rank(b)).slice(0,32):
+        ['博多','小倉','熊本','鹿児島中央','大分','長崎','佐賀','宮崎','武雄温泉','久留米'];
+      for(const n of order){
+        const lines=names.get(n);
+        const timed=lines.filter(g=>g.entries.has(n));
+        const b=document.createElement('button');
+        b.innerHTML='<b>'+esc(n)+'</b><small>'+esc((timed.length?timed:lines).slice(0,2).map(g=>g.route.name).join(' / '))+'</small>';
+        b.onclick=()=>selectStation(timed.includes(group)?group:timed[0]||lines[0],n);
+        hits.append(b);
+      }
+      if(!hits.children.length)hits.textContent='該当する駅がありません。';
+    }
+    function linkAndManual(){
+      const name=filter.station,id=group.id,dir=Number(filter.direction)||0;
+      const href=group.jr&&(window.jrStationLink(id,name,filter.date)||
+        window.jrStationLink('kagoshima',name,filter.date)||window.jrStationLink('miyazaki-airport',name,filter.date));
+      const official=href?'<a href="'+esc(href)+'" rel="noreferrer" target="_blank">公式時刻表 ↗</a>':
+        group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
+          '<a href="https://www.jr-odekake.net/" target="_blank" rel="noreferrer">JR西日本 ↗</a>':'';
+      const msg=trains.length?(group.jr?'JRの収録便のみ・公表時点の参考時刻':''):
+        'この駅・日付の発車時刻は未収録です。';
+      byId('ttContext').innerHTML='<span>'+esc(msg)+'</span>'+official;
+      byId('ttContext').hidden=!msg&&!official;
+      manual.replaceChildren();
+      if(group.imported||(!group.jr&&trains.length))return;
+      if(!group.route.stations.some(s=>s[0]===name))return;
+      const presets=window.JRProfiles.filter(p=>p.id===id&&p.stops.includes(name)&&
+        (dir===0||(dir===1?p.stops.at(-1)!==name:p.stops[0]!==name)));
+      const details=document.createElement('details');
+      details.open=!trains.length;
+      details.innerHTML='<summary>未収録の列車を手動で設定</summary>'+
+        (presets.length?'<p>停車駅の例です。実際の列車に合わせて変更してください。</p>':'')+
+        '<div class="tt-presets"></div>';
+      const box=details.querySelector('.tt-presets');
+      for(const p of [...presets,null]){
+        const b=document.createElement('button');
+        b.textContent=p?[p.kind,p.name,p.label].filter(Boolean).join(' '):name+'から停車駅を指定';
+        b.onclick=()=>window.editStationTrip(id,name,dir,p);
+        box.append(b);
+      }
+      manual.append(details);
+    }
+    function draw(){
+      trains=entries.filter(e=>directionId(e)===filter.direction);
+      for(const b of directions.children)b.setAttribute('aria-pressed',String(b.value===filter.direction));
+      linkAndManual();
+      byId('ttPaper').hidden=!trains.length;
+      const current=now();
+      const m=minutes(current.time)+(current.afterMidnight?1440:0);
+      const next=filter.date===current.date?trains.find(e=>e.time>=m):null;
+      count.textContent=dayName(filter.date)+'　'+trains.length+'本';
+      results.replaceChildren();
+      if(!trains.length)return;
+      const types=new Map(trains.map(e=>[shortType(e.trip),color(e.trip)]));
+      byId('ttLegend').innerHTML=[...types].map(([name,c])=>'<span class="ink-'+esc(c)+'">'+esc(name)+'</span>').join('')+
+        '<small>発車分を押すと停車駅を表示</small>';
+      const table=document.createElement('table');
+      table.className='departureGrid';
+      table.setAttribute('aria-label',filter.station+'駅 '+group.route.name+' '+directionLabel(trains));
+      table.innerHTML='<thead><tr><th scope="col">時</th><th scope="col">発車分　<small>上段は行先</small></th></tr></thead>';
+      let tbody=table.createTBody();
+      results.append(table);
+      const first=Math.floor(trains[0].time/60),last=Math.floor(trains.at(-1).time/60);
+      const split=last-first>=10&&trains.length/(last-first+1)<=5;
+      results.classList.toggle('split',split);
+      let i=0;
+      for(let hour=first;hour<=last;hour++){
+        if(split&&hour===Math.ceil((last+first+1)/2)){
+          const later=table.cloneNode(false);
+          later.append(table.tHead.cloneNode(true));
+          tbody=later.createTBody();results.append(later);
         }
+        const row=tbody.insertRow();
+        row.dataset.hour=hour;
+        row.innerHTML='<th scope="row">'+pad(hour)+'</th><td><div class="minuteRow"></div></td>';
+        const cells=row.querySelector('div');
+        while(i<trains.length&&Math.floor(trains[i].time/60)===hour){
+          const e=trains[i++],t=e.trip;
+          const label=hm(e.time)+'発 '+service(t)+' '+t.destination+'行';
+          const b=document.createElement('button');
+          b.className='tripitem ink-'+color(t)+(e===next?' soon':'');
+          b.setAttribute('aria-label',label);
+          b.title=label;
+          const sub=t.name?(t.name+(t.number||'')):types.size>1?t.kind:'';
+          b.innerHTML='<small>'+esc(t.destination)+'</small><strong>'+pad(e.time%60)+'</strong>'+
+            (sub?'<span>'+esc(sub)+'</span>':'');
+          b.onclick=()=>{
+            const saved=byId('body').scrollTop;
+            detail(e,()=>search(saved));
+          };
+          cells.append(b);
+        }
+        if(!cells.children.length)cells.textContent='―';
       }
-      entries.sort((a,b)=>a.time-b.time);
-      const ends=[...new Set(entries.map(e=>e.trip.destination))];
-      options(direction,[['','全方向'],...ends.map(n=>[n,n+' 行'])],keep?filter.destination:'');
-      show(keep);
     }
-    function setRoute(keep=false) {
-      filter.line=line.value;
-      const group=groups.find(g=>g.id===filter.line);
-      if (!keep) filter.notice='';
-      byId('ttNotice').hidden=!filter.notice;
-      byId('ttNotice').textContent=filter.notice||'';
-      trips=!group?[]:group.imported?group.trips.map(t=>toTrip(t,group.id)):group.trips;
-      const route=window.Routes?.find(r=>r.id===filter.line);
-      const names=new Set();
-      for (const trip of trips) for (let i=0;i<trip.stops.length-1;i++) {
-        if (Number.isFinite(trip.stops[i][4])) names.add(trip.stops[i][0]);
+    function setStation(){
+      entries=[...(group.entries.get(filter.station)||[])].sort((a,b)=>a.time-b.time);
+      const ways=new Map();
+      for(const e of entries){
+        const key=directionId(e);
+        if(!ways.has(key))ways.set(key,[]);
+        ways.get(key).push(e);
       }
-      const order=(route?.stations||[]).map(s=>s[0]).filter(n=>names.has(n));
-      const all=[...new Set([...order,...names])];
-      options(station,all.map(n=>[n,n]),filter.station);
-      setStation(keep);
-    }
-    function setDate(keep=false) {
-      if (!date.checkValidity()) {show(); return}
-      filter.date=date.value;
-      groups=catalogue();
-      const first=groups.find(g=>g.trips.length);
-      let selected=filter.line;
-      if (!groups.some(g=>g.id===selected) && first) {
-        selected=first.id;
-        filter.station='博多';
-        filter.destination='';
-        filter.notice='選んだ路線のダイヤは未収録です。'+
-          (selected==='line-99905'?'福岡市地下鉄の博多駅':first.label)+'の時刻表を表示しています。';
+      if(!ways.has(filter.direction))filter.direction=ways.has('1')?'1':ways.keys().next().value||'';
+      const n=filter.station;
+      byId('ttStation').textContent=n?n+'駅':'駅未選択';
+      byId('ttReading').textContent=reading(n);
+      byId('ttLine').textContent=group.route.name;
+      directions.replaceChildren();
+      for(const [key,list] of ways){
+        const b=document.createElement('button');
+        b.value=key;b.textContent=directionLabel(list);
+        b.onclick=()=>{filter.direction=key;draw()};
+        directions.append(b);
       }
-      options(line,groups.map(g=>[g.id,g.label+(g.trips.length?'':'（運行なし）')]),selected);
-      setRoute(keep);
+      directions.hidden=!ways.size;
+      draw();
     }
-    function sync() {
+    function setRoute(){
+      group=groups.find(g=>g.id===filter.line)||groups[0];
+      filter.line=group.id;
+      if(!group.names.has(filter.station))filter.station=group.entries.has('博多')?'博多':
+        [...group.names].find(n=>group.entries.has(n))||[...group.names][0]||'';
+      options(station,[...group.names].map(n=>[n,n]),filter.station);
+      line.replaceChildren();
+      const switches=groups.filter(g=>g.names.has(filter.station));
+      const rest=groups.filter(g=>!switches.includes(g));
+      function section(title,rows){
+        if(!rows.length)return;
+        const folder=document.createElement('optgroup');folder.label=title;
+        for(const g of rows){
+          const text=g.label.trim()+(g.entries.size?'':'（時刻なし）');
+          folder.append(new Option(text,g.id));
+        }
+        line.append(folder);
+      }
+      section(filter.station+'駅の路線',switches);
+      section('他の駅・時刻収録あり',rest.filter(g=>g.entries.size));
+      section('他の駅・手動設定',rest.filter(g=>!g.entries.size));
+      line.value=filter.line;
+      setStation();
+    }
+    function setDate(){
       date.value=filter.date;
-      time.value=filter.time;
-      nextDay.checked=filter.afterMidnight;
-      setDate(true);
+      groups=catalogue();
+      for(const b of byId('ttDays').children)b.setAttribute('aria-pressed',String(b.textContent===window.JRRail.dayType(filter.date)));
+      setRoute();
+      if(!finder.hidden)find();
     }
+    for(const type of dayTypes){
+      const b=document.createElement('button');
+      b.textContent=type;
+      b.onclick=()=>{
+        for(let i=0;i<15;i++){
+          const candidate=iso(Date.parse(anchor)+i*86400000);
+          if(window.JRRail.dayType(candidate)===type){filter.date=candidate;break}
+        }
+        setDate();
+      };
+      byId('ttDays').append(b);
+    }
+    byId('findStation').onclick=()=>{finder.hidden=!finder.hidden;if(!finder.hidden){query.value='';find();query.focus()}};
+    query.oninput=find;
+    query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)byId('ttHits').querySelector('button')?.click()};
     byId('manageFeeds').onclick=()=>manage();
-    byId('ttFirst').onclick=()=>{ time.value='00:00'; nextDay.checked=false; show() };
-    byId('ttNow').onclick=()=>{ Object.assign(filter,now());limit=pageSize;sync() };
-    date.onchange=()=>{limit=pageSize;setDate(true)};
-    line.onchange=()=>setRoute();
-    station.onchange=()=>setStation();
-    direction.onchange=time.oninput=nextDay.onchange=()=>show();
-    more.onclick=()=>{const before=limit;limit+=pageSize;drawItems(before)};
-    sync();
+    byId('ttTop').onclick=()=>{byId('body').scrollTop=0;byId('findStation').focus({preventScroll:true})};
+    byId('ttFirst').onclick=()=>results.querySelector('tbody tr')?.scrollIntoView({block:'start'});
+    byId('ttNow').onclick=()=>{
+      anchor=filter.date=now().date;
+      setDate();
+      const target=results.querySelector('.soon')||results.querySelector('table:last-child tbody tr:last-child');
+      target?.scrollIntoView({block:'center'});
+    };
+    date.onchange=()=>{if(date.checkValidity()){anchor=filter.date=date.value;setDate()}else date.reportValidity()};
+    line.onchange=()=>{filter.line=line.value;filter.direction='';setRoute()};
+    station.onchange=()=>{filter.station=station.value;setRoute()};
+    setDate();
     byId('body').scrollTop=scroll;
   }
 
@@ -259,7 +410,7 @@
         if (earliest && (!group || earliest<date)) {group=g;date=earliest}
       }
     }
-    filter={line:(group||feed.groups[0]).id,station:'',destination:'',date,time:'00:00',afterMidnight:false};
+    filter={line:(group||feed.groups[0]).id,station:'',direction:'',date,time:'00:00',afterMidnight:false};
     search();
   }
   async function add(files) {
@@ -287,7 +438,7 @@
   }
   function manage(message='') {
     window.present('時刻表の管理',
-      '<p class="notice" style="margin-top:0">福岡市地下鉄・熊本電鉄・熊本市電の時刻表を収録しています。'+source+'</p>'+
+      '<p class="notice" style="margin-top:0">JRの一部列車と福岡市地下鉄・熊本電鉄・熊本市電の時刻表を収録しています。'+source+'</p>'+
       '<h3>GTFSを追加</h3><p>鉄道の時刻表をZIPのまま選択します。平日・土休日をまとめてこのブラウザに保存します。ファイルは外部に送信されません。</p>'+
       '<input id="ttFile" type="file" multiple accept=".zip,application/zip" hidden>'+
       '<button id="ttUpload" class="wide"'+(importing?' disabled':'')+'>ZIPファイルを選択</button>'+
@@ -333,13 +484,12 @@
 
   window.openTimetable=async(routeId,boardingName)=>{
     Object.assign(filter,now());
-    filter.notice='';
     if (typeof routeId==='string' && routeId) {
       filter.line=routeId;
       filter.station=boardingName||'';
-      filter.destination='';
+      filter.direction='';
     }
-    window.present('時刻表','<p id="ttLoading" role="status">時刻表を読み込み中…</p>');
+    window.present('駅別時刻表','<p id="ttLoading" role="status">時刻表を読み込み中…</p>');
     const loading=byId('ttLoading');
     await load();
     if (loading.isConnected && byId('modal').open) search();

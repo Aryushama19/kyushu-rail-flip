@@ -16,6 +16,7 @@ a{color:var(--brass);text-underline-offset:.2em}time{font-size:.84rem;color:#adb
 table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
 th,td{text-align:right;font-weight:400;padding:.45rem 0 .45rem .2rem;border-bottom:1px solid #383839}th{color:var(--brass)}
 tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
+@media(max-width:500px){table{font-size:.78rem}th:nth-child(2),td:nth-child(2){white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -23,6 +24,24 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 <a href="./index.html">← 乗車案内へ</a>
 <h1>収録範囲・出典</h1>
 <time datetime="2026-12-13">2026年12月13日 取得</time>
+<h2>JRの参考時刻</h2>
+<p>公表された運行計画と列車別の案内を照合し、列車ごとに乗車できる駅と発車分を整理しました。2026年12月13日分は計463本です。普通・快速の全便、臨時列車、運休・遅延、特別ダイヤは網羅していません。併結する列車も行先・列車名別に数えています。未収録の時刻は「―」で表示します。</p>
+<table>
+<thead><tr><th scope="col">収録区分</th><th scope="col">12月13日</th><th scope="col">対象期間</th></tr></thead>
+<tbody>
+<tr><th scope="row">九州新幹線・山陽直通</th><td>108本</td><td>2026/9/18〜2027/3/12</td></tr>
+<tr><th scope="row">西九州新幹線・西部特急</th><td>138本</td><td>2026/3/14〜2027/3/12</td></tr>
+<tr><th scope="row">ソニックなど東部特急</th><td>106本</td><td>同上</td></tr>
+<tr><th scope="row">ゆふ・かいおうなど</th><td>34本</td><td>同上</td></tr>
+<tr><th scope="row">博多南線</th><td>53本</td><td>同上</td></tr>
+<tr><th scope="row">D&amp;S列車6種</th><td>24本</td><td>2026/12/1〜2027/2/28</td></tr>
+</tbody></table>
+<p>九州新幹線は<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/09/04/20260831_Kyushu_Shinkansen_Timetable_Effective_September_18.pdf">9月18日以降の変更ダイヤ</a>に合わせ、山陽区間は<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2025/12/12/20251212_Spring_2026_timetable_revision.pdf#page=23">2026年春の改正資料</a>で補いました。<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/12/11/20261211_Spring_2027_timetable_revision.pdf#page=8">2027年春の改正資料</a>も参照。山陽新幹線内の列車は九州直通分のみです。</p>
+<p>西九州新幹線と在来線特急はJR九州の<a href="https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2025/12/12/20251212_Spring_2026_timetable_revision.pdf#page=27">2026年春の改正発表</a>と<a href="https://www.jrkyushu.co.jp/english/pdf/timetable_20260314_20270228.pdf">英語版の列車案内</a>を参照した参考予定です。リレーかもめ・みどり・ハウステンボス・かささぎ、ソニック・にちりん・にちりんシーガイア・ひゅうが・きらめき、ゆふ・九州横断特急・かいおう・きりしまを収録。資料の違いや日別変更のあるにちりん2号、みどり101・102号などは対象外です。発表以降に変更された場合があります。</p>
+<p>博多南線は<a href="https://www.westjr.co.jp/press/article/items/251212_00_press_daiyakaisei_fukuokaarea_1.pdf#page=2">JR西日本の改正資料</a>と<a href="https://www.city.nakagawa.lg.jp/soshiki/16/shinai-jikoku.html">那珂川市の案内</a>を参照。上りの博多着は未収録です。博多南線とかいおうは12月30日〜1月3日を土休日として計算しています。年末年始は個別の運転日をご確認ください。</p>
+<p>観光列車はJR九州の<a href="https://www.jrkyushu.co.jp/trains/">D&amp;S列車の旅</a>の各列車紹介と運転日カレンダーを参照。指宿のたまて箱・ゆふいんの森・A列車で行こう・あそぼーい！・かわせみ やませみ・海幸山幸を収録。代走や直前の変更は対象外です。</p>
+<p><a href="https://www.jrkyushu-timetable.jp/sp/map_list.html">JR九州の公式駅別時刻表</a>へのリンクを547駅分用意しました。リンク先で日付と方面を選び直してください。「停車駅の例」は手動設定を補助するもので、号数ごとに実際に停まる駅をご確認ください。</p>
+<h2>地下鉄・電鉄・市電</h2>
 <p>福岡市地下鉄・熊本電鉄・熊本市電の7路線・系統の時刻を収録しています。表の数字は通常のダイヤで運行する1日あたりの便数です。</p>
 <table>
 <thead><tr><th scope="col">事業者</th><th scope="col">平日</th><th scope="col">土曜</th><th scope="col">日祝</th></tr></thead>
@@ -42,8 +61,7 @@ tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
 <p>本線・上熊本線。熊本電鉄の<a href="https://gtfs-data.jp/search?target_feed=kumamotodentetsu%2Akumamotodentetsu">熊本電鉄電車</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja">CC0 1.0</a>）から駅の位置・時刻・運行日と例外日を抽出しました。対象期間は2026年5月11日から2027年3月31日です。</p>
 <h2>熊本市電</h2>
 <p>A系統・B系統。熊本市交通局の<a href="https://gtfs-data.jp/search?target_feed=kumamoto-shiden%2Akumamotoshiden">熊本市電</a>（<a href="https://creativecommons.org/licenses/by/2.1/jp/">CC BY 2.1 JP</a>）から電停の位置・時刻・運行日と例外日を抽出しました。対象期間は2025年6月1日から2027年3月31日です。</p>
-<h2>その他の路線</h2>
-<p>JR九州・新幹線などの時刻表はこのデータには含まれません。各社の公式案内もあわせてご利用ください。</p>
+
 <h2>路線・駅と距離</h2>
 <p>九州7県を中心に直通経路、山陽新幹線の九州外区間を含む73経路と987種類の駅名を収録。同一名称の駅はまとめて数えています。肥薩線の収録範囲は吉松〜隼人、日田彦山線は小倉〜添田です。運休区間・臨時駅・片方向のみ停まる駅を含め、最新の運行状況は各社の案内でご確認ください。</p>
 <p>国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報「鉄道データ（N02）」2024年度版</a>の駅位置と鉄道区間を<a href="https://github.com/antfu/mlit-json/tree/8e19627dc5db492ea4a3d9fd8501d5ccb862ef28/data">antfu/mlit-json の変換データ</a>から抽出しています。<a href="https://github.com/Seo-4d696b75/station_database/tree/v20261130">Seo-4d696b75 / station_database v20261130</a>（駅データ.jpなどを利用）の駅名、読み、停車順、座標を加工しています。ともに<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。</p>
