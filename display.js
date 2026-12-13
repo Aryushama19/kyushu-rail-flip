@@ -139,7 +139,8 @@ window.Board=(()=>{
     step();
   }
   const p=['M4 1H28L24 5H8Z','M29 2 31 4V26L28 29 26 27V7Z','M28 31 31 34V56L29 58 26 53V33Z','M4 59 8 55H24L28 59Z','M1 34 4 31 6 33V53L3 58 1 56Z','M1 4 3 2 6 7V27L4 29 1 26Z','M5 30 8 28H24L27 30 24 32H8Z'];
-  const masks=['012345','12','01643','01623','5612','05623','056423','012','0123456','012356'];
+  // Open-ended 6 and 9 omit the top (0) and bottom (3) segments respectively.
+  const masks=['012345','12','01643','01623','5612','05623','56423','012','0123456','01256'];
   const namespace='http://www.w3.org/2000/svg';
   function paint(el,char){
     const marks=masks[char]||(char==='-'?'6':'');
