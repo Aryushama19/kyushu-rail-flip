@@ -215,21 +215,24 @@ function stopGPS(){
 function gpsWaiting(message){
   badGPS=true;showMessage(message);draw();updateMode();
 }
-function startGPS(){
+function startGPS(initialFix){
   if(!window.isSecureContext||!navigator.geolocation){showMessage('GPSを使うには、位置情報に対応したブラウザでHTTPSの公開ページを開いてください。');return}
   stopGPS();const request=token;
-  mode='gps';nav.reset();showMessage('端末の位置情報を取得しています。');draw();updateMode();
+  mode='gps';nav.reset();
+  const update=position=>{
+    if(request!==token)return;
+    const p=nav.locate(position);
+    if(p.offRoute){
+      gpsWaiting(p.accuracy>250?'測位精度が不足しています。窓際など電波の届きやすい場所でお試しください。':'選択区間から離れています。「列車設定」で現在の路線と乗車区間を確認してください。');
+      return;
+    }
+    km=p.km;speed=p.speed;lastFix=Date.now();badGPS=false;showMessage('');draw();updateMode();
+    geo.title='GPSを停止（測位精度 約'+Math.round(p.accuracy)+'m）';
+  };
+  if(initialFix)update(initialFix);
+  else{showMessage('端末の位置情報を取得しています。');draw();updateMode()}
   try{
-    watch=navigator.geolocation.watchPosition(position=>{
-      if(request!==token)return;
-      const p=nav.locate(position);
-      if(p.offRoute){
-        gpsWaiting(p.accuracy>250?'測位精度が不足しています。窓際など電波の届きやすい場所でお試しください。':'選択区間から離れています。「列車設定」で現在の路線と乗車区間を確認してください。');
-        return;
-      }
-      km=p.km;speed=p.speed;lastFix=Date.now();badGPS=false;showMessage('');draw();updateMode();
-      geo.title='GPSを停止（測位精度 約'+Math.round(p.accuracy)+'m）';
-    },error=>{
+    watch=navigator.geolocation.watchPosition(update,error=>{
       if(request!==token)return;
       if(error.code===1){load(journey,false,target);showMessage('位置情報が許可されていません。ブラウザのサイト設定で許可し、再度GPSを開始してください。現在はデモ走行です。');return}
       gpsWaiting('位置情報を受信できません。位置情報サービスや受信環境を確認してください。');
@@ -410,22 +413,29 @@ function asRoute(trip,stopIndex){
   const id='selected-'+trip.id;
   return {id,name:known?.name||trip.line,company:trip.company,stations:points,segments:paths};
 }
-window.chooseTrip=(trip,stopIndex)=>{
-  const gps=mode==='gps';
-  if(trip.company.includes('JR') && findRoute(trip.routeId)){
-    const path=window.JRRail.calling(trip);
-    if(path){
-      const indices=path.indices.slice(stopIndex);
-      const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
-        start:indices[0],finish:end(indices),indices,tripRouteId:trip.selectedLine||trip.routeId};
-      if(trip.archive&&trip.classes&&trip.kind===trip.classes[stopIndex]){
-        let current=trip.kind;
-        j.kinds=trip.classes.slice(stopIndex,-1).map(k=>current=k||current);
-      }
-      j.selectedDirection=trip.selectedDirection;j.date=trip.date;
-      if(!findRoute(j.id))j.custom=path.r;
-      load(j);modal.close();if(gps)startGPS();return;
+function railPath(trip){
+  if(trip.company.includes('JR')&&findRoute(trip.routeId))return window.JRRail.calling(trip);
+}
+function pathForSearch(trip){
+  const path=railPath(trip);
+  if(path)return path;
+  const r=asRoute(trip,0);
+  return {r,indices:r.stations.map((s,i)=>i)};
+}
+window.chooseTrip=(trip,stopIndex,ride)=>{
+  const gps=mode==='gps'||!!ride;
+  const path=railPath(trip);
+  if(path){
+    const indices=path.indices.slice(stopIndex);
+    const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
+      start:indices[0],finish:end(indices),indices,tripRouteId:trip.selectedLine||trip.routeId};
+    if(trip.archive&&trip.classes&&trip.kind===trip.classes[stopIndex]){
+      let current=trip.kind;
+      j.kinds=trip.classes.slice(stopIndex,-1).map(k=>current=k||current);
     }
+    j.selectedDirection=trip.selectedDirection;j.date=trip.date;
+    if(!findRoute(j.id))j.custom=path.r;
+    load(j);modal.close();if(gps)startGPS(ride?.fix);return;
   }
   const custom=asRoute(trip,stopIndex);
   const j={id:custom.id,custom,start:0,finish:custom.stations.length-1,indices:custom.stations.map((s,i)=>i),kind:decks.kind.includes(trip.kind)?trip.kind:'普通',name:trip.name||'',number:trip.number||'',tripRouteId:trip.routeId};
@@ -435,11 +445,14 @@ window.chooseTrip=(trip,stopIndex)=>{
      findRoute('chikuhi').stations.some((s,i)=>i>0&&s[0]===trip.destination)){
     j.through=trip.destination;
   }
-  load(j);modal.close();if(gps)startGPS();
+  load(j);modal.close();if(gps)startGPS(ride?.fix);
 };
 $('about').onclick=()=>{
   present('使い方・収録データ',`
-  <h3>車内で使う</h3>
+  <h3>乗車中の列車を探す</h3>
+  <p>「列車候補」を押して位置情報を許可してください。現在地と時刻、取得できた場合は進行方向や速度から、乗車中と考えられる列車を表示します。行先と前後の停車駅を確認して選ぶと、現在地からGPS案内が始まります。</p>
+  <p>位置情報の許可が続いている間は、起動時に候補があれば自動で表示します。「列車候補」の「起動時に自動で探す」で切り替えられます。遅れや並走区間、地下などでは候補が違うことがあります。電波が戻ってから「再検索」を押してください。</p>
+  <h3>手動で設定する</h3>
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
@@ -467,5 +480,6 @@ function boot(){
   load(example,true);
 }
 boot();requestAnimationFrame(frame);
+window.initRideSearch(pathForSearch);
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

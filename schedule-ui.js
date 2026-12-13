@@ -7,12 +7,7 @@
   const hm=n=>Number.isFinite(n) ? pad(Math.floor(n/60))+':'+pad(n%60) : '―';
   const iso=t=>new Date(t).toISOString().slice(0,10);
   const dayName=date=>date+'（'+'日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()]+'）';
-  function now() {
-    const japan=Date.now()+9*3600000;
-    const time=new Date(japan).toISOString().slice(11,16);
-    const afterMidnight=minutes(time)<180;
-    return {date:iso(japan-(afterMidnight?86400000:0)),time,afterMidnight};
-  }
+  const now=()=>window.RideMatch.clock(Date.now());
   const source='<a href="./sources.html">収録範囲・出典</a>';
   const feeds=new Map();
   const wide=matchMedia('(min-width:800px)');
@@ -69,7 +64,7 @@
       kind:trip.type,name:trip.nameplate,number:trip.number,destination:stops.at(-1)[0],
       stops,headsign:trip.headsign,note:trip.note,estimated:trip.estimated};
   }
-  function catalogue() {
+  function catalogue(date=filter.date) {
     const groups=new Map();
     function register(r,imported=false){
       const names=r.stations.map(s=>s[0]);
@@ -85,8 +80,8 @@
       if(!group.entries.has(name))group.entries.set(name,[]);
       group.entries.get(name).push(entry);
     }
-    window.JRRail.index(filter.date,put);
-    window.JRLocal.index(filter.date,put);
+    window.JRRail.index(date,put);
+    window.JRLocal.index(date,put);
     function indexTrip(trip){
       const r=groups.get(trip.routeId).route;
       const times=trip.stops;
@@ -115,11 +110,11 @@
         put(r.id,station,{...entry,direction});
       }
     }
-    for(const t of window.KyushuTimetable.trips(filter.date))indexTrip(t);
+    for(const t of window.KyushuTimetable.trips(date))indexTrip(t);
     for (const feed of feeds.values()) {
       for (const group of feed.groups) {
         register({id:group.id,name:group.label,company:'',stations:[]},true);
-        for(const t of group.trips)if(window.RailGTFS.active(feed.data,t,filter.date))indexTrip(toTrip(t,group.id));
+        for(const t of group.trips)if(window.RailGTFS.active(feed.data,t,date))indexTrip(toTrip(t,group.id));
         if(!groups.get(group.id).names.size){
           for(const t of group.trips)for(const s of t.stations.slice(0,-1))groups.get(group.id).names.add(s[0]);
         }
@@ -127,6 +122,13 @@
     }
     return [...groups.values()];
   }
+
+  // Candidate searches always use today's service day, independent of the date
+  // previously browsed in the station timetable.
+  window.RideSchedule={
+    ready:retry=>Promise.all([load(),retry&&navigator.onLine?JRArchive.retry():JRArchive.load()]),
+    catalogue
+  };
 
   // Native options keep user-supplied route and stop names as literal text.
   function options(select,items,value) {

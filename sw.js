@@ -1,4 +1,4 @@
-const version='r11';
+const version='r12';
 const prefix='kyushu-rail-flip:'+self.registration.scope+':';
 const current=prefix+version;
 // Only the app shell and its local assets. Leave the update page and remote feeds on the network.
@@ -9,7 +9,7 @@ const list=[
   'jr/profiles.js','jr/ds.js','jr/shinkansen.js','jr/west.js','jr/east.js',
   'jr/tokaido.js','jr/shinkansen-calendar.js',
   'jr/extra.js','jr/index.js','display.js','app.js','navigation.js','gtfs.js',
-  'schedule-ui.js','routes.js','timetable.js','sources.html','icon.svg','manifest.webmanifest'
+  'ride-match.js','ride-ui.js','schedule-ui.js','routes.js','timetable.js','sources.html','icon.svg','manifest.webmanifest'
 ];
 const urls=new Set(list.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

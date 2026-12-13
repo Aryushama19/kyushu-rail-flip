@@ -256,3 +256,31 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
   .picker button small{font-size:.8em}
   #deckBtn{font-size:3cqw}
 }
+
+/* On-board suggestions use the same service colors as the flaps. */
+#findTrain{color:var(--gold);border-color:#796342}
+#findTrain[aria-busy=true]{box-shadow:inset 0 -2px var(--gold)}
+#rideState strong{font-size:1em;letter-spacing:.035em;color:var(--gold)}
+#rideState p{margin:.35em 0 1em;line-height:1.6}
+#rideChoices{display:grid;gap:.55em}
+#rideChoices .rideChoice{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.4em;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#191c20;border:1px solid #454a50;padding:.8em 2.15em .85em .9em}
+#rideChoices .rideChoice:is(:hover,:focus-visible){background:#252a2f;border-color:var(--gold)}
+.rideService,.rideLeg{display:flex;align-items:center;font-size:.88em;color:#c5c9cc;gap:.7em;font-weight:500}
+.rideService b{flex:none;background:var(--plate);color:var(--plate-ink);padding:.13em .52em;font-weight:800;letter-spacing:.06em}
+.rideChoice strong{font-size:1.22em;font-weight:700}
+.rideLeg{font-variant-numeric:tabular-nums;font-size:.95em;color:#efdfbd;gap:.45em;flex-wrap:wrap}
+.rideLeg svg{width:1.35em;height:.85em}
+.rideGo{position:absolute;right:.65em;top:calc(50% - .6em);width:1.2em;height:1.2em;transform:rotate(-90deg);color:var(--gold)}
+.rideActions{display:flex;gap:.6em;margin-top:1em}
+.rideActions button{flex:1}
+.rideAuto{display:flex;align-items:center;gap:.5em;margin:1em 0 .1em;letter-spacing:0;cursor:pointer;line-height:1.5}
+@media(max-width:760px){
+  .mast .actions{gap:1cqw}
+  .mast .actions button:not(.square){padding-inline:1.45cqw}
+  #findTrain svg{display:none}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:479px){
+  .mast .actions{font-size:3.28cqw}
+  .mast h1{font-size:4.2cqw;letter-spacing:.045em}
+  #settings svg{display:none}
+}

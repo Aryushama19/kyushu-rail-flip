@@ -37,6 +37,7 @@
 <header class="mast">
 <h1>九州乗車案内</h1>
 <div class="actions">
+<button id="findTrain" title="現在地と時刻から乗車中の列車を探す" aria-haspopup="dialog"><svg><use href="#pin"/></svg><span>列車候補</span></button>
 <button id="geo" title="GPSを使う"><svg><use href="#gps"/></svg><span>GPSを使う</span></button>
 <button id="settings"><svg><use href="#adjust"/></svg><span>列車設定</span></button>
 <button id="full" class="square" title="全画面" aria-label="全画面"><svg><use href="#expand"/></svg></button>
@@ -124,6 +125,8 @@
 <script src="jr/index.js"></script>
 <script src="stations.js"></script>
 <script src="display.js"></script>
+<script src="ride-match.js"></script>
+<script src="ride-ui.js"></script>
 <script src="schedule-ui.js"></script>
 <script src="station-picker.js"></script>
 <script src="app.js"></script>
