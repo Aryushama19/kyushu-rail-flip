@@ -41,7 +41,7 @@ const profiles={
  'hakata-oita':['特急','ソニック'],'hakata-takeo':['特急','リレーかもめ'],'hakata-htb':['特急','ハウステンボス'],'hakata-hizenkashima':['特急','かささぎ'],'hakata-yufu':['特急','ゆふいんの森'],'sasebo-nagasaki':['快速','シーサイドライナー'],'miyazaki-oita':['特急','にちりん'],'aso':['特急','あそぼーい！']
 };
 let journey,route,stops,nav,km=0,speed=0,target=0,paused=false,dwell=0,watch=null,mode='demo',lastFix=0,badGPS=false,finished=false;
-let token=0,lastFrame=0,extraKm=0;
+let token=0,lastFrame=0,extraKm=0,approaching=null;
 // A timetable boundary is not a terminus. Use the track geometry beyond
 // Meinohama only for remaining distance, without guessing calls or times.
 function throughDistance(j,r){
@@ -67,7 +67,7 @@ function load(j,initial=false,selected,atIndex=0){
   const r=orient(base,j.start,j.finish),list=j.indices.map(i=>Math.abs(i-j.start));
   if(list[0]!==0||end(list)!==r.stations.length-1)throw Error('両端の駅が必要です。');
   const plan=RailNav.build(r,list);
-  stopGPS();transfers.reset();
+  stopGPS();transfers.reset();approaching=null;
   journey=j;route=r;stops=list;nav=plan;mode='demo';paused=false;finished=false;
   extraKm=throughDistance(j,r);
   const startStop=clamp(atIndex,0,stops.length-2);
@@ -150,6 +150,10 @@ function updateMode(){
 }
 function draw(){
   const unknown=mode==='gps'&&(!lastFix||badGPS), a=nav.status(km,speed);
+  // Once announced, keep the same approach through braking.
+  if(unknown||a.at||a.next!==approaching)approaching=null;
+  if(!unknown&&a.soon)approaching=a.next;
+  a.soon=approaching!==null;
   transfers.update(a,unknown,route,stops,lineAt,journey.through);
   const next=a.at?a.next+1:a.next;
   if(!unknown&&journey.kinds){
@@ -209,8 +213,9 @@ $('advance').onclick=()=>{
   const a=nav.status(km,speed);let next=a.at?a.next+1:a.next;
   if(next>=stops.length)return;
   const d=nav.km[stops[next]]-km;
-  if(!a.soon&&d>.38){
-    speed=Math.min(70,Math.sqrt(d*1000)*2.3);km=nav.km[stops[next]]-Math.min(.44,d*.25);dwell=0;draw();
+  if(approaching!==next&&d>.38){
+    speed=Math.min(Math.max(70,speed),Math.sqrt(d*1000)*2.3);
+    km=nav.km[stops[next]]-Math.min(nav.approachKm(next,speed)*.99,d*.8);dwell=0;draw();
   }else arrive(next);
 };
 function stopGPS(){
@@ -223,7 +228,7 @@ function gpsWaiting(message){
 function startGPS(initialFix){
   if(!window.isSecureContext||!navigator.geolocation){showMessage('GPSを使うには、位置情報に対応したブラウザでHTTPSの公開ページを開いてください。');return}
   stopGPS();const request=token;
-  mode='gps';nav.reset();
+  mode='gps';nav.reset();approaching=null;
   const update=position=>{
     if(request!==token)return;
     const p=nav.locate(position);
@@ -461,6 +466,7 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
+  <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に乗換案内が出ます。「非表示」でその駅の案内を閉じられます。乗換先が5路線以上の駅では4秒ごとに表示が切り替わります。路線名を押すと手動でページを送れます。</p>
   <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の距離計の駅名を押すと、乗車区間の前方にある駅を指定できます。「全国の駅」から選ぶと直線距離を表示します。</p>
   <p>すべての駅名欄に同じ駅名札を収録しています。車内表示は前方向に進み、長い切り替えは早送りします。「駅名フリップ」では全札を1枚ずつ確認できます。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>

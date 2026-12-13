@@ -92,6 +92,7 @@
   function create(){
     const panel=document.getElementById('transferPanel');
     const station=document.getElementById('transferAt'),lines=document.getElementById('transferLines');
+    const roman=document.getElementById('transferRoman');
     const next=document.getElementById('transferPages'),dots=document.getElementById('transferDots');
     const hide=document.getElementById('hideTransfer');
     let current=null,dismissed=null,timer=null,page=0,pages=[];
@@ -105,18 +106,24 @@
     function render(){
       const names=pages[page];
       // Long pairs (e.g. the two 平成筑豊鉄道 lines) fit best as two rows.
-      const cols=names.length===1||names.length===2&&names.join('').length>10?1:2;
+      const cols=names.length===1||names.length===2&&names.join('').length>13?1:2;
       const lengths=Array(cols).fill(0);
       const chips=names.map((name,i)=>{
         const chip=document.createElement('span');
         chip.style.setProperty('--route-color',color(name));
-        chip.textContent=name;
+        const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        const use=document.createElementNS(icon.namespaceURI,'use');
+        use.setAttribute('href','#rail');
+        icon.setAttribute('aria-hidden','true');
+        icon.append(use);
+        chip.append(icon,name);
         const width=name.length-(name.match(/[A-Z0-9]/g)||[]).length*.35;
         lengths[i%cols]=Math.max(lengths[i%cols],width);
         return chip;
       });
       lines.style.setProperty('--letters',lengths.reduce((a,b)=>a+b));
       lines.style.setProperty('--columns',cols);
+      lines.classList.toggle('twoRows',names.length>cols);
       lines.replaceChildren(...chips);
       for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('active',i===page);
       next.setAttribute('aria-label',names.join('、')+(pages.length>1?'。次の路線を表示 '+(page+1)+'/'+pages.length:''));
@@ -128,6 +135,11 @@
       current=index;
       const name=point[0];
       station.textContent=name;
+      const reading=Board.reading(name,point[3]);
+      roman.textContent=reading;
+      roman.hidden=!reading||reading.length>20;
+      roman.classList.toggle('long',name.length*2.6+reading.length>16);
+      roman.style.setProperty('--letters',Math.max(1,reading.length));
       panel.setAttribute('aria-label',name+'の乗換案内');
       station.style.setProperty('--chars',name.length);
       page=0;pages=[];

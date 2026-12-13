@@ -43,6 +43,24 @@ test('通過駅を停車駅とせず、停車・接近・終点を区別', () =>
   assert.deepEqual(state(3, 0), {at:true, next:2, soon:false, terminal:true});
 });
 
+test('「まもなく」は速度に応じて50秒分、長い駅間では700 m〜3.5 km手前から', () => {
+  const nav = build({stations:[['A',33,130],['B',33.1,130]]}, [0,1]);
+  for (const [speed, warning] of [[null,.7], [30,.7], [72,1], [120,5/3], [240,10/3], [300,3.5]]) {
+    const start = nav.km[1] - warning;
+    assert.equal(nav.status(start - .001, speed).soon, false, String(speed));
+    assert.equal(nav.status(start + .001, speed).soon, true, String(speed));
+  }
+});
+
+test('通過駅を含む短い区間では停車駅間の残り48%から接近を表示', () => {
+  const nav = build(route, [0,2,3]);
+  assert.equal(nav.status(nav.km[1], 120).soon, false);
+  assert.deepEqual(nav.status(nav.km[2] * .53, 120), {at:false, next:1, soon:true, terminal:false});
+  const leg = nav.km[3] - nav.km[2];
+  assert.equal(nav.status(nav.km[3] - leg * .49, 120).soon, false);
+  assert.equal(nav.status(nav.km[3] - leg * .47, 120).soon, true);
+});
+
 test('短い駅間の接近タイミング', () => {
   const nav = build({stations:[['A',33,130],['B',33.0014,130]]},[0,1]);
   assert.equal(nav.status(.05, 8).at, false);

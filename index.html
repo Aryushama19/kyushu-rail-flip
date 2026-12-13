@@ -30,6 +30,10 @@
 <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" stroke-width="2.4"/></symbol>
 <symbol id="arrow" viewBox="0 0 42 24"><path d="M2 12h36m-10-8 10 8-10 8" stroke-width="2.5"/></symbol>
 <symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></symbol>
+<symbol id="rail" viewBox="0 0 24 24">
+  <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 3h8q4 0 4 4v9q0 2-2 2H6q-2 0-2-2V7q0-4 4-4Zm1.5 1.6V6h5V4.6ZM6 7.5v5h5.2v-5Zm6.8 0v5H18v-5ZM6 15a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0Zm9.6 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0Z"/>
+  <path d="m8 17-3 4m11-4 3 4M7 20h10" stroke-width="1.8"/>
+</symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3c6-4 8 4 15 0v10c-7 4-9-4-15 0"/></symbol>
 </defs></svg>
@@ -86,13 +90,16 @@
 </div>
 <div class="transferViewport">
   <aside id="transferPanel" aria-label="乗換案内" aria-hidden="true" inert>
-    <div class="transferHeading">
-      <span><svg aria-hidden="true"><use href="#swap"/></svg>乗換案内</span>
-      <strong id="transferAt"></strong>
+    <div class="transferScreen">
+      <div class="transferHeading">
+        <span><svg aria-hidden="true"><use href="#swap"/></svg>乗換案内<small lang="en">Transfers</small></span>
+        <strong id="transferAt"></strong>
+        <small id="transferRoman" lang="en"></small>
+      </div>
+      <button id="transferPages" type="button" disabled>
+        <span id="transferLines"></span><span id="transferDots" aria-hidden="true"></span>
+      </button>
     </div>
-    <button id="transferPages" type="button" disabled>
-      <span id="transferLines"></span><span id="transferDots" aria-hidden="true"></span>
-    </button>
     <button id="hideTransfer" type="button"><svg aria-hidden="true"><use href="#close"/></svg>非表示</button>
   </aside>
 </div>

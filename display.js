@@ -200,5 +200,5 @@ window.Board=(()=>{
     requestAnimationFrame(tick);
   }
   tick();
-  return {change,digital,decks,enableSound,stations,addStation};
+  return {change,digital,decks,enableSound,stations,addStation,reading};
 })();

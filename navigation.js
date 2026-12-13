@@ -48,6 +48,12 @@
     }
     reset();
 
+    function approachKm(next, speed) {
+      // 現在の速度で約50秒分の距離から「まもなく」。短い駅間でも前半は「次は」を保つ。
+      const leg = stopKm[next] - (stopKm[next-1] ?? 0);
+      return Math.min(leg * .48, clamp(Number.isFinite(speed) ? speed / 72 : 0, .7, 3.5));
+    }
+
     function status(distance, speed) {
       const s = Number.isFinite(speed) ? Math.max(0, speed) : 0;
       const pos = clamp(distance, 0, total);
@@ -63,9 +69,7 @@
       const at = (delta <= radius && s <= 15) || (pos >= stopKm[last] && closest === last);
       if (at) next = closest;
       else if (pos >= stopKm[next] && next < last) next++;
-      const leg = stopKm[next] - (stopKm[next-1] ?? 0);
-      const warning = Math.min(leg * .38, 2.5, Math.max(.5, s / 100));
-      return { at, next, soon: !at && stopKm[next] - pos <= warning, terminal: next === last };
+      return { at, next, soon: !at && stopKm[next] - pos <= approachKm(next, s), terminal: next === last };
     }
 
     function project(lat, lon, dt) {
@@ -150,7 +154,7 @@
       const e=edges[l],f=clamp((d-e.start)/e.length,0,1);
       return [e.a[0]+e.y*f/kmPerDegree,e.a[1]+e.x*f/e.scale];
     }
-    return { km, locate, status, reset, pointAt };
+    return { km, locate, status, reset, pointAt, approachKm };
   }
 
   root.RailNav = { build };

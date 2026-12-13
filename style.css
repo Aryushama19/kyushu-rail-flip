@@ -285,52 +285,93 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
   #settings svg{display:none}
 }
 
-/* The LCD travels over the instrument row without moving its meters. */
+/* The LCD and its key travel over the instrument row without moving the meters. */
 .console{position:relative}
-.transferViewport{position:absolute;inset:-.6cqw 0 -1cqw;overflow:hidden;pointer-events:none;z-index:6}
+.transferViewport{position:absolute;inset:-1.1cqw 0 -1.95cqw;overflow:hidden;pointer-events:none;z-index:6}
 #transferPanel{
-  position:absolute;inset:0;display:grid;align-items:center;grid-template-columns:19cqw 1fr 10cqw;
-  padding-right:1.15cqw;border-left:.65cqw solid #135797;
-  background:linear-gradient(#fff,#f1f5f8);color:#111c2a;box-shadow:inset 0 0 0 1px #c3ccd4;
+  position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 9.8cqw;
+  align-items:center;padding:.56cqw .75cqw;gap:.8cqw;
+  background:linear-gradient(170deg,#32383e,#12161b 28%,#0a0d10 73%,#262b30);
+  box-shadow:inset 0 1px #60666c,inset 0 -1px #353b41,inset 0 0 0 1px #090b0d;
   transform:translateX(101%);visibility:hidden;
   transition:transform .28s ease-in,visibility 0s .28s;
 }
 #transferPanel.visible{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .44s cubic-bezier(.19,.78,.25,1)}
-.transferHeading{display:grid;justify-items:center;align-content:center;gap:.44cqw;height:78%;border-right:1px solid #b7c5d1;line-height:1.08}
-.transferHeading span{display:flex;align-items:center;gap:.34em;color:#104e87;font-size:1.5cqw;font-weight:700;letter-spacing:.075em}
-.transferHeading svg{width:1.37em;height:1.17em;stroke-width:2.6}
-#transferAt{font-size:min(3cqw,calc(16.8cqw / var(--chars)));font-weight:800;white-space:nowrap}
+.transferScreen{
+  position:relative;display:grid;grid-template-columns:19.3cqw minmax(0,1fr);
+  height:100%;min-height:0;background:linear-gradient(#f3fbff,#fff 40%,#f2f8ff);
+  color:#091629;box-shadow:0 0 0 2px #05070a,0 2px 1px 1px #ffffff36;
+}
+/* A glass edge and a fine pixel grid over the whole backlit surface. */
+.transferScreen:after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(116deg,#ffffff0d 32%,#ffffff21 32.2%,transparent 51%),
+    repeating-linear-gradient(#103c6910 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,#0f315907 0 1px,transparent 1px 3px);
+  box-shadow:inset 0 0 .68cqw #0c25494f,inset 0 1px #ffffff5c;
+}
+.transferHeading{
+  display:grid;place-items:center;align-content:center;gap:.2cqw;
+  background:linear-gradient(117deg,#157bd6,#01469d 58%,#003882 58.3%,#002655);
+  color:#fff;border-right:.36cqw solid #7ed7ff;line-height:1.08;white-space:nowrap;
+}
+.transferHeading span{display:flex;align-items:center;gap:.35em;font-size:1.55cqw;font-weight:700;letter-spacing:.08em}
+.transferHeading svg{width:1.42em;height:1.23em;stroke-width:2.6}
+.transferHeading span small{display:none}
+#transferAt{font-size:min(3.08cqw,calc(17.6cqw / var(--chars)));font-weight:900;letter-spacing:.045em}
+#transferRoman{font:700 min(1.15cqw,calc(21cqw / var(--letters)))/1.15 Arial,sans-serif;letter-spacing:.1em;color:#d1eeff}
 #transferPanel button{border:0;min-width:0;padding:0;letter-spacing:0;color:inherit}
-#transferPanel button:focus-visible{outline:2px solid #05539d;outline-offset:-2px}
-#transferPages{display:grid;position:relative;justify-content:stretch;align-content:center;height:100%;text-align:left;gap:0;opacity:1}
+#transferPanel button:focus-visible{outline:2px solid #03adff;outline-offset:-2px}
+#transferPages{display:grid;position:relative;grid-template:100% / 100%;align-items:stretch;height:100%;text-align:left;gap:0;opacity:1}
 #transferPages:not(:disabled):hover{background:#1357970a}
-#transferLines{display:grid;grid-template-columns:repeat(var(--columns),minmax(max-content,1fr));gap:.32em 2.6cqw;
-  margin-inline:2.65cqw;font-weight:700;font-size:min(2.08cqw,calc(49cqw / var(--letters)));line-height:1.16}
-#transferLines>span{display:flex;align-items:center;gap:.48em}
-#transferLines>span:before{content:'';width:.28em;height:1em;background:var(--route-color);flex:none}
-#transferDots{display:flex;position:absolute;bottom:.42cqw;justify-self:center;gap:.45cqw}
-#transferDots i{width:1.5cqw;height:.32cqw;background:#b6c2cc}
-#transferDots .active{background:#12568e}
-#transferPanel #hideTransfer{height:70%;gap:.28em;color:#30485b;border:1px solid #94a4b2;background:#f9fbfc;font-size:1.56cqw}
-#hideTransfer svg{width:1.1em;height:1.1em;stroke-width:2.2}
-#transferPanel #hideTransfer:hover{background:#e1eaf1;color:#102c44}
+#transferPages:active{transform:none}
+#transferLines{display:grid;grid-template-columns:repeat(var(--columns),minmax(max-content,1fr));
+  grid-auto-rows:1fr;column-gap:2.5cqw;margin-inline:2.1cqw;
+  font-weight:800;font-size:min(2.25cqw,calc(51cqw / (var(--letters) + 3)));line-height:1.12}
+#transferLines>span{display:flex;align-items:center;gap:.4em}
+#transferLines.twoRows{background:linear-gradient(#afc3d8,#afc3d8) center / 100% 1px no-repeat}
+#transferLines>span>svg{width:1.23em;height:1.23em;color:#fff;background:var(--route-color)}
+#transferDots{display:flex;position:absolute;bottom:.17cqw;justify-self:center;gap:.45cqw}
+#transferDots i{width:2.2cqw;height:.27cqw;background:#a1b5ca}
+#transferDots .active{background:#005cd6}
+#transferPanel #hideTransfer{
+  height:85%;gap:.3em;color:#e6edf4;border:1px solid #495057;font-size:1.58cqw;
+  background:linear-gradient(#343a40,#1e2227);box-shadow:0 0 0 2px #070809,0 2px 2px #000,inset 0 1px #ffffff15;
+}
+#hideTransfer svg{width:1.25em;height:1.25em;stroke-width:2.1}
+#transferPanel #hideTransfer:hover{background:#373f47;color:white}
+#transferPanel #hideTransfer:active{background:#14171a;box-shadow:inset 0 2px 4px #000}
 @media(max-width:760px) and (orientation:portrait),(max-width:479px){
-  .transferViewport{inset:0}
-  #transferPanel{grid-template-columns:21cqw 1fr 14cqw;border-left-width:1.08cqw;padding-right:1.45cqw}
-  .transferHeading{gap:1.25cqw}
-  .transferHeading span{font-size:3.08cqw;letter-spacing:.025em;gap:.15em}
-  #transferAt{font-size:min(5.5cqw,calc(18.8cqw / var(--chars)))}
-  #transferLines{grid-template-columns:repeat(var(--columns),max-content);margin-inline:2.15cqw;gap:.59em 2.2cqw;font-size:min(4.1cqw,calc(48cqw / (var(--letters) + 1.12)))}
-  #transferLines>span{gap:.28em}
-  #transferDots{gap:.85cqw;bottom:1.06cqw}
-  #transferDots i{width:3cqw;height:.72cqw}
-  #transferPanel #hideTransfer{height:75%;flex-direction:column;gap:.32em;font-size:3.1cqw}
-  #hideTransfer svg{width:1.5em;height:1.5em}
+  .transferViewport{inset:-1.65cqw 0 -3.15cqw}
+  #transferPanel{grid-template-columns:minmax(0,1fr) 12.4cqw;gap:1.7cqw;padding:1.28cqw 1.55cqw}
+  .transferScreen{grid-template-columns:minmax(0,1fr);grid-template-rows:7.35cqw minmax(0,1fr)}
+  .transferHeading{display:flex;padding-inline:1.9cqw 2.2cqw;gap:1.45cqw;border:0;border-bottom:.47cqw solid #7bd7ff;
+    background:linear-gradient(117deg,#1068c8,#004597 51%,#008edf 51.3%,#6dd6ff 52.4%,#07428c 52.7%,#002758)}
+  .transferHeading span{margin-right:auto;gap:.26em;font-size:3.7cqw;letter-spacing:.025em}
+  .transferHeading span small{display:block;font:600 2.48cqw/1 Arial,sans-serif;letter-spacing:.02em;color:#e5f6ff;margin-left:.28em}
+  #transferAt{font-size:min(4.65cqw,calc(29.8cqw / var(--chars)))}
+  #transferRoman{font-size:2.43cqw;letter-spacing:.055em}
+  #transferRoman.long{display:none}
+  #transferLines{margin-inline:1.65cqw;column-gap:1.5cqw;font-size:min(4.12cqw,calc(68cqw / (var(--letters) + 3.15)))}
+  #transferLines>span{gap:.31em}
+  #transferDots{gap:.65cqw;bottom:.22cqw}
+  #transferDots i{width:4.5cqw;height:.55cqw}
+  #transferPanel #hideTransfer{height:92%;flex-direction:column;gap:.35em;font-size:3.05cqw}
+  #hideTransfer svg{width:1.74em;height:1.74em}
 }
 @media(orientation:landscape) and (max-height:630px) and (min-width:480px){
-  .transferViewport{inset:-1cqw 0 -2cqw}
-  .transferHeading span{font-size:1.96cqw}
-  #transferLines{font-size:min(2.72cqw,calc(49cqw / var(--letters)));row-gap:.24em}
-  #transferPanel #hideTransfer{font-size:2.18cqw;height:79%}
+  .transferViewport{inset:-1cqw 0 -1.35cqw}
+  .transferHeading span{font-size:2.04cqw}
+  #transferRoman{display:none}
+  #transferLines{font-size:min(2.48cqw,calc(51cqw / (var(--letters) + 3)))}
+  #transferDots{right:.4cqw;bottom:auto;align-self:center;flex-direction:column;gap:.3cqw}
+  #transferDots i{width:.5cqw;height:1.7cqw}
+  #transferPanel #hideTransfer{font-size:2.18cqw;height:87%}
   #hideTransfer svg{display:none}
+}
+@media(orientation:landscape) and (max-height:350px) and (min-width:480px){
+  #transferPanel{padding-block:.44cqw}
+  #transferLines{font-size:min(2.8cqw,calc(54cqw / (var(--letters) + 2.8)))}
+  #transferLines>span{gap:.3em}
+  #transferLines>span>svg{width:1.06em;height:1.06em}
 }

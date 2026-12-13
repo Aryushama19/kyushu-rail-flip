@@ -30,16 +30,25 @@ const {chromium}=require('playwright');
     await page.click('#pauseBtn');
     await at(null);
     await step();await at('熊本');
+    const read=id=>page.locator('#'+id).getAttribute('data-value');
+    assert.equal(await read('phase'),'まもなく');
+    assert.ok(+await read('nextkm')>3);
+    assert.equal(await page.textContent('#transferRoman'),'KUMAMOTO');
     assert.equal(await page.locator('#transferLines span').count(),4);
+    assert.equal(await page.locator('#transferLines svg').count(),4);
     for(const [width,height] of [[320,568],[390,844],[568,320],[1366,900]]){
       await page.setViewportSize({width,height});
       const fits=await page.evaluate(()=>{
         const box=id=>document.querySelector(id).getBoundingClientRect();
-        const p=box('#transferPanel'),h=box('#hideTransfer'),m=box('.console');
-        return p.top<=m.top+.5&&p.bottom>=m.bottom-.5&&h.right<=p.right&&
-          [...document.querySelectorAll('#transferLines span')].every(s=>{
+        const p=box('#transferPanel'),h=box('#hideTransfer'),m=box('.console'),lcd=box('.transferScreen');
+        const head=box('.transferHeading'),list=box('#transferPages');
+        return p.top<=m.top+.5&&p.bottom>=m.bottom-.5&&lcd.right<h.left&&h.right<=p.right&&
+          p.top>=box('.distances').bottom&&p.bottom<=box('.toolbar').top&&
+          (list.left>=head.right-.5||list.top>=head.bottom-.5)&&
+          [...document.querySelectorAll('#transferLines > span')].every(s=>{
             const b=s.getBoundingClientRect();
-            return b.right<h.left&&b.left>box('#transferAt').right&&b.top>=p.top&&b.bottom<=p.bottom;
+            return b.left>=list.left&&b.right<=list.right&&b.top>=list.top-.5&&b.bottom<=list.bottom+.5&&
+              s.scrollWidth<=s.clientWidth+1;
           });
       });
       assert.ok(fits,'panel at '+width+' x '+height);
@@ -58,10 +67,17 @@ const {chromium}=require('playwright');
       fix({timestamp:testTime,coords:{latitude,longitude,accuracy:10,speed:s}});
     },[index,offset,speed]);
     await send(4,-.2,40);await at(null); // 筑後船小屋 is skipped
-    await send(7,-.4,20);await at('新八代');
+    await send(7,-1.1,20);await at(null);
+    assert.equal(await read('phase'),'次は');
+    await send(7,-.9,20);await at('新八代');
+    assert.equal(await read('phase'),'まもなく');
+    await send(7,-.8,10);await at('新八代');
+    assert.equal(await read('phase'),'まもなく'); // slowing down mustn't retract the announcement
     await page.evaluate(()=>lost());await at(null);
     await send(7,0,0);await at('新八代');
+    assert.equal(await read('phase'),'ただいま');
     await send(7,2,25);await at(null);
+    assert.equal(await read('phase'),'次は');
     await page.click('#geo');
 
     await page.evaluate(()=>{
