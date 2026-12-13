@@ -2,6 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id), $q=s=>document.querySelector(s);
 const {change,digital,decks}=Board;
+const transfers=Transfers.create();
 const modal=$('modal'), body=$('body'), geo=$('geo');
 const setIcon=(b,n)=>b.querySelector('use').setAttribute('href','#'+n);
 const title=(b,t)=>{b.title=t;b.setAttribute('aria-label',t)};
@@ -66,7 +67,7 @@ function load(j,initial=false,selected,atIndex=0){
   const r=orient(base,j.start,j.finish),list=j.indices.map(i=>Math.abs(i-j.start));
   if(list[0]!==0||end(list)!==r.stations.length-1)throw Error('両端の駅が必要です。');
   const plan=RailNav.build(r,list);
-  stopGPS();
+  stopGPS();transfers.reset();
   journey=j;route=r;stops=list;nav=plan;mode='demo';paused=false;finished=false;
   extraKm=throughDistance(j,r);
   const startStop=clamp(atIndex,0,stops.length-2);
@@ -98,6 +99,9 @@ const boundaries={
 function activeLine(){
   const idx=nav.km.findIndex(k=>k>km+.002);
   const seg=idx<0?route.stations.length-2:Math.max(0,idx-1);
+  return lineAt(seg);
+}
+function lineAt(seg){
   if(route.lines?.[seg])return route.lines[seg];
   const ends=[route.stations[seg][0],route.stations[seg+1][0]];
   if(journey.tripRouteId==='line-99906')return ends.every(n=>findRoute('line-99905').stations.some(s=>s[0]===n))?'福岡市地下鉄空港線':'福岡市地下鉄箱崎線';
@@ -146,6 +150,7 @@ function updateMode(){
 }
 function draw(){
   const unknown=mode==='gps'&&(!lastFix||badGPS), a=nav.status(km,speed);
+  transfers.update(a,unknown,route,stops,lineAt,journey.through);
   const next=a.at?a.next+1:a.next;
   if(!unknown&&journey.kinds){
     const kind=journey.kinds[clamp(next-1,0,journey.kinds.length-1)];
@@ -456,6 +461,7 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
+  <p>乗換駅で「まもなく」になると、時計と速度の上に乗換案内が出ます。「非表示」でその駅の案内を閉じられます。乗換先が5路線以上の駅では4秒ごとに表示が切り替わります。路線名を押すと手動でページを送れます。</p>
   <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の距離計の駅名を押すと、乗車区間の前方にある駅を指定できます。「全国の駅」から選ぶと直線距離を表示します。</p>
   <p>すべての駅名欄に同じ駅名札を収録しています。車内表示は前方向に進み、長い切り替えは早送りします。「駅名フリップ」では全札を1枚ずつ確認できます。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>
   <h3>デモ走行</h3>

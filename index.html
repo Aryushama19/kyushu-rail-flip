@@ -84,6 +84,18 @@
 <div class="console-title"><span>速度</span></div>
 <div class="well"><div class="digits" id="kmh"></div><span>km/h</span></div>
 </div>
+<div class="transferViewport">
+  <aside id="transferPanel" aria-label="乗換案内" aria-hidden="true" inert>
+    <div class="transferHeading">
+      <span><svg aria-hidden="true"><use href="#swap"/></svg>乗換案内</span>
+      <strong id="transferAt"></strong>
+    </div>
+    <button id="transferPages" type="button" disabled>
+      <span id="transferLines"></span><span id="transferDots" aria-hidden="true"></span>
+    </button>
+    <button id="hideTransfer" type="button"><svg aria-hidden="true"><use href="#close"/></svg>非表示</button>
+  </aside>
+</div>
 </div>
 </div>
 </section>
@@ -129,6 +141,7 @@
 <script src="ride-ui.js"></script>
 <script src="schedule-ui.js"></script>
 <script src="station-picker.js"></script>
+<script src="transfers.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
