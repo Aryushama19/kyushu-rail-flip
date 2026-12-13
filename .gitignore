@@ -1,0 +1,7 @@
+tools/*.zip
+tools/*.json
+tools/*.xls*
+tools/*.csv
+tools/timetable.js
+__pycache__/
+.DS_Store

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<meta name="description" content="九州の鉄道で、次の停車駅と距離、速度をフリップと7セグで表示する乗車案内です。">
+<title>九州乗車案内 | KYUSHU RAIL GUIDE</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/></symbol>
+<symbol id="adjust" viewBox="0 0 24 24"><path d="M2 6h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="collapse" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+<symbol id="skip" viewBox="0 0 24 24"><path d="M5 5v14l10-7Z" fill="currentColor"/><path d="M19 5v14" stroke-width="2.6"/></symbol>
+<symbol id="timetable" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="1"/><path d="M3 9h18M8 2v4m8-4v4M6 13h3m2 0h3m2 0h2M6 17h3m2 0h3"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1v5h1m-1-9v1"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="speed" viewBox="0 0 24 24"><path d="M3.9 19a10 10 0 1 1 16.2 0H3.9ZM6 8l1.5 1.5M12 5v2m5 6h2M5 13h2m5 1 5-6"/><circle cx="12" cy="14" r="1.3"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" stroke-width="2.4"/></symbol>
+<symbol id="arrow" viewBox="0 0 42 24"><path d="M2 12h36m-10-8 10 8-10 8" stroke-width="2.5"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3c6-4 8 4 15 0v10c-7 4-9-4-15 0"/></symbol>
+</defs></svg>
+<main class="app">
+<header class="mast">
+<div class="brand">
+<svg class="logo" viewBox="0 0 60 54" fill="currentColor" aria-hidden="true"><path d="M23 3h25l-5 7H19l-5 7h25l-6 7H2L15 6q2-3 8-3M0 28h30l-5 7H4ZM6 39h16l-5 7H12ZM53 5l5 10-16 20 6 11h-9l-6-12zm-23 32 8 14H24l-3-3z"/></svg>
+<div><h1>九州乗車案内</h1><div class="en">KYUSHU RAIL GUIDE</div></div>
+</div>
+<div class="actions">
+<button id="geo" title="GPSを使う"><svg><use href="#gps"/></svg><span>GPSを使う</span></button>
+<button id="settings"><svg><use href="#adjust"/></svg><span>列車設定</span></button>
+<button id="full" class="square" title="全画面" aria-label="全画面"><svg><use href="#expand"/></svg></button>
+</div>
+</header>
+<section class="case" aria-label="車内案内表示器">
+<i class="bolt tl"></i><i class="bolt tr"></i><i class="bolt bl"></i><i class="bolt br"></i>
+<div class="case-inner">
+<div class="linebar">
+<div class="line-sign"><b></b><div class="flap" id="route"></div></div>
+<div class="engraving" aria-hidden="true">
+<svg viewBox="0 0 725 70" preserveAspectRatio="xMaxYMid meet">
+<defs>
+<linearGradient id="gold"><stop stop-color="#c7a56c" stop-opacity="0"/><stop offset=".28" stop-color="#c5a265"/><stop offset=".89" stop-color="#f3cf89"/><stop offset="1" stop-color="#c59954"/></linearGradient>
+<pattern id="windows" patternUnits="userSpaceOnUse" width="16.5" height="70"><rect x="2" y="22" width="9.5" height="8" rx="2" stroke="none" fill="#c7a564"/></pattern>
+</defs>
+<g class="express">
+<path d="M0 12H535C561 12 577 14 596 22L628 34Q638 37 672 39C696 40 713 43 717 48Q721 53 707 56L674 62H1M0 59H686M0 47H569Q604 47 628 50L690 54M0 39H558Q589 39 614 44L664 52M0 43H563Q594 43 626 48M0 51H574" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+<path d="M194 12V59M199 12v47m-35-6V22q0-5 5-5h12q4 0 4 4v32zM218 53V21q0-4 5-4h12q4 0 4 4v32zM516 53V22q0-5 5-5h12q4 0 4 4v32z" fill="#242627" stroke="#c6a566" stroke-width="1.2"/>
+<path d="M20 21h134v12H20zm229 0h257v12H249z" fill="url(#windows)"/>
+<path d="M568 19q13 0 28 6l23 9-32-2q-12-1-16-6l-5-5q-1-2 2-2m-387 2h-11v10h11zm54 0h-12v10h12zm298 0h-12v10h12zm24 2h-10v8h10zM674 44l29 3-9 3zm-89 18h43l-6 4h-33zM151 62h32l-4 4h-24zm66 0h33l-5 4h-24z" fill="#cdab6f"/>
+</g>
+<g class="local-train" fill="none" stroke="url(#gold)" stroke-width="1.6">
+<path d="M0 9H659q13 0 17 9l7 19v23H0M0 46h683M0 51h683M0 56h683M0 14h669"/>
+<path d="M606 19h16v37h-16zm-117 0h26v37h-26zm-142 0h26v37h-26zM205 19h26v37h-26zm-52-7v47m6-47v47M632 19h38l6 17h-44zM663 40h15v3h-15z" stroke="#d5b171"/>
+<path d="M10 21h130v12H10zm159 0h29v12h-29zm69 0h99v12h-99zm142 0h99v12h-99zm142 0h79v12h-79z" fill="url(#windows)" stroke="none"/>
+<path d="M220 61h40l-5 5h-29zm342 0h44l-5 5h-34z" fill="#ccaa6a" stroke="none"/>
+</g>
+</svg>
+</div>
+</div>
+<div class="trainrow">
+<span class="caption intro">この列車は</span>
+<div class="flap" id="kind"></div><div class="flap" id="service"></div><div class="flap" id="number"></div>
+<div class="flap" id="dest"></div><span class="suffix">行</span>
+</div>
+<div class="hero" aria-live="polite" aria-atomic="true">
+<div class="flap" id="phase"></div><div class="flap" id="station"></div><span class="suffix">駅です</span>
+</div>
+<div class="stoprow"><span class="caption">停車駅は</span>
+<div id="stop0" class="flap"></div><svg><use href="#arrow"/></svg><div id="stop1" class="flap"></div><svg><use href="#arrow"/></svg><div id="stop2" class="flap"></div>
+</div>
+<div class="divider"></div>
+<div class="distances">
+<div class="meter">
+<div class="meterhead"><svg><use href="#pin"/></svg><span id="next-label">次の駅まで</span></div>
+<div class="well"><div class="digits" id="nextkm"></div><span>km</span></div>
+</div>
+<div class="meter">
+<div class="meterhead"><button id="pick" title="距離を表示する駅を選択"><span id="target" class="flap"></span><svg><use href="#down"/></svg></button><span>まで</span></div>
+<div class="well"><div class="digits" id="customkm"></div><span>km</span></div>
+</div>
+<div class="meter">
+<div class="meterhead"><svg><use href="#flag"/></svg>終点まで</div>
+<div class="well"><div class="digits" id="endkm"></div><span>km</span></div>
+</div>
+</div>
+<div class="console">
+<div class="time console-group">
+<div class="console-title"><svg><use href="#clock"/></svg><span>現在時刻</span></div>
+<div class="clock well"><div class="digits" id="date"></div><div class="digits" id="time"></div><div class="digits" id="msec"></div></div>
+</div>
+<div class="velocity console-group">
+<div class="console-title"><svg><use href="#speed"/></svg><span>速度</span></div>
+<div class="well"><div class="digits" id="kmh"></div><span>km/h</span></div>
+</div>
+</div>
+</div>
+</section>
+<div class="toolbar">
+<div class="status"><div class="mode"><i></i><span id="status" role="status">デモ走行</span></div>
+<div id="player">
+<button id="pauseBtn" title="一時停止" aria-label="一時停止"><svg><use href="#pause"/></svg></button>
+<button id="advance" title="次の停車駅へ"><svg><use href="#skip"/></svg><span>次の駅へ</span></button>
+</div></div>
+<div class="utilities">
+<button id="audio" aria-label="フリップ音をオン" title="フリップ音をオン"><svg><use href="#muted"/></svg></button>
+<button id="schedule"><svg><use href="#timetable"/></svg>時刻表</button>
+<button id="about"><svg><use href="#info"/></svg>使い方</button>
+</div>
+</div>
+<div id="message" role="status" hidden></div>
+</main>
+<dialog id="modal" aria-labelledby="title"><div class="dialoghead"><h2 id="title"></h2><button id="closeBtn" title="閉じる" aria-label="閉じる"><svg><use href="#close"/></svg></button></div><div class="content" id="body"></div></dialog>
+<script src="routes.js"></script>
+<script src="timetable.js"></script>
+<script src="navigation.js"></script>
+<script src="gtfs.js"></script>
+<script src="display.js"></script>
+<script src="schedule-ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

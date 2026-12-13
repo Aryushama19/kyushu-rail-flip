@@ -1,0 +1,123 @@
+'use strict';
+window.Board=(()=>{
+  const $=id=>document.getElementById(id), create=cl=>Object.assign(document.createElement('div'),{className:cl});
+  const stations=new Map();
+  window.Routes.forEach(r=>r.stations.forEach(([s,,,y])=>stations.set(s,y)));
+  const names=['','さくら','つばめ','みずほ','かもめ','のぞみ','ひかり','こだま','ソニック','にちりん','にちりんシーガイア','ひゅうが','きりしま','リレーかもめ','みどり','ハウステンボス','かささぎ','かいおう','ゆふ','ゆふいんの森','あそぼーい！','九州横断特急','あそ','Ａ列車で行こう','あそぼーい！','海幸山幸','指宿のたまて箱','ふたつ星４０４７','３６ぷらす３','かんぱち','いちろく','有明','シーサイドライナー','なのはな','マリンライナー西戸崎','SL人吉','おれんじ食堂','しまてつカフェトレイン'];
+  const stationDeck=['',...stations.keys()], serviceDeck=[...new Set(names)], numbers=['',...Array.from({length:9999},(_,i)=>(i+1)+'号')];
+  const phases={'ただいま':'NOW AT','次は':'NEXT','まもなく':'ARRIVING','次は 終点':'NEXT · LAST','まもなく 終点':'ARRIVING · LAST','測位中':'LOCATING','位置不明':'NO SIGNAL'};
+  const decks={station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
+  const sounds={on:false,ac:null};
+  function enableSound(on){
+    if(on){
+      const C=window.AudioContext||window.webkitAudioContext;
+      if(!C) return false;
+      sounds.ac??=new C(); sounds.ac.resume();
+    }
+    sounds.on=on;
+    if(on) click();
+    return on;
+  }
+  let last=0;
+  function click(){
+    if(!sounds.on||performance.now()-last<44) return;
+    last=performance.now();
+    const c=sounds.ac,b=c.createBuffer(1,Math.floor(c.sampleRate*.036),c.sampleRate),a=b.getChannelData(0);
+    for(let i=0;i<a.length;i++) a[i]=(Math.random()-.5)*.32*Math.exp(-i/a.length*6);
+    const source=c.createBufferSource(),f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1450;f.Q.value=.6;
+    source.buffer=b;source.connect(f).connect(c.destination);source.start();
+  }
+  const kana='あいうえおかきくけこがぎぐげごさしすせそざじずぜぞたちつてとだぢづでどなにぬねのはひふへほばびぶべぼぱぴぷぺぽまみむめもやゆよらりるれろわをんぁぃぅぇぉ';
+  const rom='a i u e o ka ki ku ke ko ga gi gu ge go sa shi su se so za ji zu ze zo ta chi tsu te to da ji zu de do na ni nu ne no ha hi fu he ho ba bi bu be bo pa pi pu pe po ma mi mu me mo ya yu yo ra ri ru re ro wa o n a i u e o'.split(' ');
+  const special={'新鳥栖':'SHIN-TOSU','新水俣':'SHIN-MINAMATA','新八代':'SHIN-YATSUSHIRO','新玉名':'SHIN-TAMANA','新大牟田':'SHIN-OMUTA','鹿児島中央':'KAGOSHIMA-CHUO','新大阪':'SHIN-OSAKA','小倉':'KOKURA','大分':'OITA','長崎':'NAGASAKI','西鉄福岡（天神）':'NISHITETSU FUKUOKA (TENJIN)'};
+  function reading(station){
+    if(special[station]) return special[station];
+    const s=stations.get(station)||'';let t='',double=false;
+    for(let c of s){
+      if(c==='っ'){double=true;continue}
+      if(c==='ー')continue;
+      if('ゃゅょ'.includes(c)){t=t.replace(/(sh|ch|j)i$/,'$1').replace(/i$/,'y')+'auo'['ゃゅょ'.indexOf(c)];continue}
+      const syll=rom[kana.indexOf(c)]||c;t+=(double?syll[0]:'')+syll;double=false;
+    }
+    return t.replaceAll('ou','o').replaceAll('oo','o').replaceAll('uu','u').toUpperCase();
+  }
+  function half(id,value,low){
+    const h=create(low?'half low':'half'), f=create('face'), label=document.createElement('span');
+    label.textContent=value;f.append(label);
+    const sub=id==='station'?reading(value):id==='phase'?phases[value]:null;
+    if(sub){const small=document.createElement('small');small.textContent=sub;f.append(small)}
+    h.append(f);return h;
+  }
+  function fit(el){
+    if(!el.clientWidth)return;
+    for(const f of el.querySelectorAll('.face')){
+      f.style.fontSize='';
+      const limit=el.clientWidth-(el.id==='station'?22:Math.min(16,el.clientWidth*.16));
+      const label=f.firstChild;
+      if(label.offsetWidth>limit)f.style.fontSize=(parseFloat(getComputedStyle(f).fontSize)*limit/label.offsetWidth)+'px';
+      if(f.children.length>1){
+        const e=f.lastChild;e.style.fontSize='';
+        if(e.offsetWidth>limit)e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*limit/e.offsetWidth)+'px';
+      }
+    }
+  }
+  const ro=new ResizeObserver(entries=>entries.forEach(e=>fit(e.target)));
+  function change(id,value){
+    const el=$(id),deck=decks[id];value=String(value??'');
+    if(el.dataset.value===value)return;
+    if(!deck.includes(value))deck.push(value);
+    const old=el.dataset.value;
+    el.dataset.value=value;el.setAttribute('aria-label',value||'空欄');
+    if(el._cancel)el._cancel();
+    if(!el.firstChild){const face=create('leaf');face.setAttribute('aria-hidden','true');el.append(face);ro.observe(el)}
+    const leaf=el.firstChild;
+    const show=v=>{leaf.replaceChildren(half(id,v,false),half(id,v,true));fit(el)};
+    if(old===undefined||matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden||!el.clientWidth){show(value);return}
+    // A single cyclic order per kind of flap. Fast moves coalesce intermediate leaves in forward order.
+    const a=deck.indexOf(old),delta=(deck.indexOf(value)-a+deck.length)%deck.length;
+    const turns=Math.min(6,delta), duration=turns<=2?175:118;
+    let timeout, i=0,prior=old;
+    el._cancel=()=>{clearTimeout(timeout);el._cancel=null};
+    function step(){
+      i++;
+      const v=i===turns?value:deck[(a+Math.floor(i*delta/turns))%deck.length];
+      const up=half(id,prior,false),down=half(id,v,true);
+      up.classList.add('turn');down.classList.add('turn');
+      leaf.replaceChildren(half(id,v,false),half(id,prior,true),up,down);fit(el);
+      up.animate([{transform:'rotateX(0)'},{transform:'rotateX(-90deg)',filter:'brightness(.55)'}],{duration:duration*.5,easing:'ease-in',fill:'forwards'});
+      down.animate([{transform:'rotateX(90deg)',filter:'brightness(.65)'},{transform:'rotateX(0)'}],{duration:duration*.5,delay:duration*.5,easing:'ease-out',fill:'both'});
+      prior=v;click();
+      timeout=setTimeout(()=>{if(i<turns)step();else{show(value);el._cancel=null}},duration);
+    }
+    step();
+  }
+  const p=['M4 1H28L24 5H8Z','M29 2 31 4V26L28 29 26 27V7Z','M28 31 31 34V56L29 58 26 53V33Z','M4 59 8 55H24L28 59Z','M1 34 4 31 6 33V53L3 58 1 56Z','M1 4 3 2 6 7V27L4 29 1 26Z','M5 30 8 28H24L27 30 24 32H8Z'];
+  const masks=['012345','12','01643','01623','5612','05623','056423','012','0123456','012356'];
+  const namespace='http://www.w3.org/2000/svg';
+  function paint(el,char){
+    const marks=masks[char]||(char==='-'?'6':'');
+    for(let i=0;i<el.children.length;i++)el.children[i].classList.toggle('lit',marks.includes(String(i)));
+  }
+  function digital(id,str){
+    const el=$(id),prev=el.dataset.value||'';if(prev===str)return;
+    el.dataset.value=str;el.setAttribute('aria-label',str.trim());
+    if(el.childElementCount!==str.length){
+      el.replaceChildren();
+      for(const c of str){
+        const svg=document.createElementNS(namespace,'svg'),sep='.:/'.includes(c);
+        svg.setAttribute('viewBox','0 0 '+(sep?(c==='/'?17:8):32)+' 60');svg.setAttribute('aria-hidden','true');
+        const paths=sep?[c==='.'?'M1 53h6v6H1Z':c===':'?'M1 14h6v6H1ZM1 40h6v6H1Z':'M0 59 12 1H16L4 59Z']:p;
+        for(const d of paths){const path=document.createElementNS(namespace,'path');path.setAttribute('d',d);if(sep)path.setAttribute('class','lit');svg.append(path)}
+        el.append(svg);
+      }
+    }
+    for(let i=0;i<str.length;i++)if(prev[i]!==str[i]&&!'.:/'.includes(str[i]))paint(el.children[i],str[i]);
+  }
+  function tick(){
+    const iso=new Date(Date.now()+32400000).toISOString();
+    digital('date',iso.slice(0,10).replaceAll('-','/'));digital('time',iso.slice(11,19));digital('msec',iso.slice(19,23));
+    requestAnimationFrame(tick);
+  }
+  tick();
+  return {change,digital,decks,enableSound,stations};
+})();

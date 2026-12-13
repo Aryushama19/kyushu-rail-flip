@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151718">
+<title>収録範囲・出典</title>
+<style>
+:root{color-scheme:dark;--brass:#d9bb83;--edge:#534b3b}*{box-sizing:border-box}
+body{margin:0;background:#121416;color:#e9e7df;font:1rem/1.85 system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:clamp(1rem,5vw,3rem)}
+h1{font-size:clamp(1.35rem,4vw,1.75rem);letter-spacing:.06em;margin:2rem 0 0}
+h2{font-size:1.05rem;margin:2rem 0 .25rem;border-top:1px solid var(--edge);padding-top:1rem}
+p{color:#c4c7c9;margin:.35rem 0 .85rem;font-size:.93rem}
+a{color:var(--brass);text-underline-offset:.2em}time{font-size:.84rem;color:#adb0b3}
+table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;font-weight:400;padding:.45rem 0 .45rem .2rem;border-bottom:1px solid #383839}th{color:var(--brass)}
+tr>:first-child{text-align:left;padding-left:0}tfoot td{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<a href="./index.html">← 乗車案内へ</a>
+<h1>収録範囲・出典</h1>
+<time datetime="2026-12-13">2026年12月13日 取得</time>
+<p>福岡市地下鉄・熊本電鉄・熊本市電の7路線・系統の時刻を収録しています。表の数字は通常のダイヤで運行する1日あたりの便数です。</p>
+<table>
+<thead><tr><th scope="col">事業者</th><th scope="col">平日</th><th scope="col">土曜</th><th scope="col">日祝</th></tr></thead>
+<tbody>
+<tr><th scope="row">福岡市地下鉄</th><td>988</td><td>830</td><td>822</td></tr>
+<tr><th scope="row">熊本電鉄</th><td>151</td><td>133</td><td>123</td></tr>
+<tr><th scope="row">熊本市電</th><td>380</td><td>380</td><td>379</td></tr>
+</tbody>
+<tfoot><tr><td>合計</td><td>1,519</td><td>1,343</td><td>1,324</td></tr></tfoot>
+</table>
+<p>列車の運行日は日本時間が基準です。深夜の便では、日付が変わった後の時刻を前日の24時台以降として扱う場合があります。臨時便、年末年始などの特別ダイヤ、遅延、運休、改正は反映されないことがあります。ご乗車の際は駅や車内の案内をご確認ください。</p>
+<h2>福岡市地下鉄</h2>
+<p>空港線・箱崎線は2026年4月の終電延長、七隈線は2026年11月21日の改正を反映。平日・土曜・休日の全駅版をもとに、2027年末までの曜日と祝日を適用しています。空港線と箱崎線の直通は箱崎線にまとめています。JR筑肥線に直通する列車の収録区間は、姪浜までの地下鉄区間に限ります。</p>
+<p>福岡市交通局の<a href="https://subway.city.fukuoka.lg.jp/subway/about/material.php">福岡市地下鉄時刻表（全駅版）</a>と<a href="https://data.bodik.jp/ja/dataset/caf51a86-c429-4e15-a033-658de1de1945/resource/5a25672e-f6c4-4910-a15a-61d9ecdacb40/download/subway202607-3.csv">福岡市営地下鉄の駅</a>（2026年7月）を<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>に基づいて加工。七隈線の秒数を切り捨て、発着のどちらか一方だけが記載されている駅では同じ分を両方に使用しています。</p>
+<p>祝日は内閣府の<a href="https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html">「国民の祝日」について</a>を参照しています。</p>
+<h2>熊本電鉄</h2>
+<p>本線・上熊本線。熊本電鉄の<a href="https://gtfs-data.jp/search?target_feed=kumamotodentetsu%2Akumamotodentetsu">熊本電鉄電車</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja">CC0 1.0</a>）から駅の位置・時刻・運行日と例外日を抽出しました。対象期間は2026年5月11日から2027年3月31日です。</p>
+<h2>熊本市電</h2>
+<p>A系統・B系統。熊本市交通局の<a href="https://gtfs-data.jp/search?target_feed=kumamoto-shiden%2Akumamotoshiden">熊本市電</a>（<a href="https://creativecommons.org/licenses/by/2.1/jp/">CC BY 2.1 JP</a>）から電停の位置・時刻・運行日と例外日を抽出しました。対象期間は2025年6月1日から2027年3月31日です。</p>
+<h2>その他の路線</h2>
+<p>JR九州・新幹線などの時刻表はこのデータには含まれません。各社の公式案内もあわせてご利用ください。</p>
+<h2>路線・駅と距離</h2>
+<p>九州7県を中心に直通経路、山陽新幹線の九州外区間を含む73経路と987種類の駅名を収録。同一名称の駅はまとめて数えています。肥薩線の収録範囲は吉松〜隼人、日田彦山線は小倉〜添田です。運休区間・臨時駅・片方向のみ停まる駅を含め、最新の運行状況は各社の案内でご確認ください。</p>
+<p>国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報「鉄道データ（N02）」2024年度版</a>の駅位置と鉄道区間を<a href="https://github.com/antfu/mlit-json/tree/8e19627dc5db492ea4a3d9fd8501d5ccb862ef28/data">antfu/mlit-json の変換データ</a>から抽出しています。<a href="https://github.com/Seo-4d696b75/station_database/tree/v20261130">Seo-4d696b75 / station_database v20261130</a>（駅データ.jpなどを利用）の駅名、読み、停車順、座標を加工しています。ともに<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。</p>
+<p>支線と直通経路を整理し、一部の駅名・読み・位置を補正しました。駅間経路の形状を簡略化した上で、距離を推定しています。加工した路線データも CC BY 4.0 で提供します。国土交通省や各鉄道事業者が作成・監修したアプリではありません。</p>
+</main>
+</body>
+</html>
