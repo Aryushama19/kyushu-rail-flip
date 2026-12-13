@@ -112,14 +112,17 @@ function activeLine(){
   }
   return name;
 }
-function setUp(){
-  const j=journey;
-  const line=activeLine();
-  $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
-  const name=j.kind==='普通'?'':j.name,num=j.kind==='普通'?'':j.number;
+function displayClass(kind){
+  const name=kind==='普通'?'':journey.name,num=kind==='普通'?'':journey.number;
   $('service').hidden=!name;$('number').hidden=!num;
   $q('.trainrow').className='trainrow '+(name?(num?'':'unnum'):(num?'unnamed':'local'));
-  change('route',line);change('kind',j.kind);change('service',name);change('number',num?num+'号':'');change('dest',j.through||end(route.stations)[0]);updateTarget();
+  change('kind',kind);change('service',name);change('number',num?num+'号':'');
+}
+function setUp(){
+  const line=activeLine();
+  $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
+  displayClass(journey.kind);
+  change('route',line);change('dest',journey.through||end(route.stations)[0]);updateTarget();
 }
 function updateTarget(){
   const external=typeof target==='object';
@@ -141,6 +144,10 @@ function updateMode(){
 function draw(){
   const unknown=mode==='gps'&&(!lastFix||badGPS), a=nav.status(km,speed);
   const next=a.at?a.next+1:a.next;
+  if(!unknown&&journey.kinds){
+    const kind=journey.kinds[clamp(next-1,0,journey.kinds.length-1)];
+    if(kind&&kind!==$('kind').dataset.value)displayClass(kind);
+  }
   const line=activeLine();
   if(!unknown&&line!==$('route').dataset.value){
     $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
@@ -409,6 +416,10 @@ window.chooseTrip=(trip,stopIndex)=>{
       const indices=path.indices.slice(stopIndex);
       const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
         start:indices[0],finish:end(indices),indices,tripRouteId:trip.selectedLine||trip.routeId};
+      if(trip.archive&&trip.classes&&trip.kind===trip.classes[stopIndex]){
+        let current=trip.kind;
+        j.kinds=trip.classes.slice(stopIndex,-1).map(k=>current=k||current);
+      }
       j.selectedDirection=trip.selectedDirection;j.date=trip.date;
       if(!findRoute(j.id))j.custom=path.r;
       load(j);modal.close();if(gps)startGPS();return;
@@ -437,8 +448,8 @@ $('about').onclick=()=>{
   <h3>精度と収録範囲</h3>
   <p>距離は線路形状に沿った概算です。線路情報がない区間と汎用GTFSは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
   <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの普通・快速・新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。</p>
-  <h3>JRの普通・快速を追加する</h3>
-  <p>「駅別時刻表」→「JR普通・快速を追加」で全国鉄道のZIPをダウンロードし、解凍せずに「ZIPを選択して保存」を押します。九州の対象便を端末に保存し、オフラインでも表示できます。種別は停車駅などからの推定です。未収録の便は「列車設定」で停車駅を指定できます。</p>
+  <h3>JRの普通・快速</h3>
+  <p>初回は通信できる場所で開いてください。「駅別時刻表」→「JRダイヤ」で対象期間と保存状況を確認できます。各駅での種別と、停車駅から推定した種別を使っています。別のダイヤを使う場合は「別のダイヤを追加・管理」から全国鉄道のZIPを指定できます。</p>
   <p>国土交通省「国土数値情報（鉄道データ）2024年度」と Seo-4d696b75「station_database v20261130」を加工（CC BY 4.0）。本アプリは鉄道各社の公式サービスではありません。</p>
   <p><a href="sources.html">データの出典と利用条件</a></p>`);
 };

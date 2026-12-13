@@ -2,15 +2,25 @@
 (() => {
   'use strict';
   const routes=new Map(window.Routes.map(r=>[r.id,r]));
-  let local;
-  const day=(date)=>Math.floor((Date.parse(date)-Date.parse(local.start))/86400000);
+  let local,archive;
+  const day=(date,data)=>Math.floor((Date.parse(date)-Date.parse(data.start))/86400000);
   function set(data){
     local=data;
     if(data)for(const t of data.trips)for(const [name] of t.stops)window.Board.addStation(name);
   }
-  const active=date=>local&&date>=local.start&&date<=local.end;
+  const active=(date,data)=>data&&date>=data.start&&date<=data.end;
+  const source=date=>active(date,local)?local:active(date,archive)?archive:null;
+  const count=(date,data)=>{
+    if(!active(date,data))return 0;
+    const offset=day(date,data);
+    return data.trips.reduce((n,t)=>n+(t.dates[offset]==='1'),0);
+  };
   const summary=date=>local?{start:local.start,end:local.end,count:local.trips.length,
-    today:active(date)?local.trips.filter(t=>t.dates[day(date)]==='1').length:0}:null;
+    today:count(date,local)}:null;
+  function status(date){
+    const data=source(date);
+    return data?{manual:data===local,count:data.trips.length,start:data.start,end:data.end,today:count(date,data)}:null;
+  }
   function parse(file,progress){
     return new Promise((resolve,reject)=>{
       const worker=new Worker('./jr/worker.js');
@@ -42,17 +52,21 @@
       return true;
     }
     function record(trip){
+      const variants=new Map();
       trip.stops.forEach(([station,,,,time],index)=>{
         if(index===trip.stops.length-1||!Number.isFinite(time))return;
+        const label=trip.classes?.[index];
+        if(label&&!variants.has(label))variants.set(label,{...trip,kind:label,stationClass:true});
+        const selected=variants.get(label)||trip;
         const views=new Map([trip.views[index]]);
         if(trip.direction)views.set(trip.routeId,trip.direction);
         if(trip.aliases[index])views.set(...trip.aliases[index]);
         for(const [id,direction] of views){
           if(!id)continue;
           const key=[id,station,time,direction].join('|');
-          const prior=covered.get(key),entry={trip,index,time,direction};
+          const prior=covered.get(key),entry={trip:selected,index,time,direction};
           if(prior&&(trip.planned||prior.some(e=>sameJourney(e,entry))))continue;
-          if(trip.importedLocal){
+          if(trip.importedLocal||trip.archive){
             if(prior)prior.push(entry);
             else covered.set(key,[entry]);
           }
@@ -60,17 +74,18 @@
         }
       });
     }
-    if(active(date)){
-      const offset=day(date);
-      for(const row of local.trips){
+    const data=source(date);
+    if(data){
+      const offset=day(date,data);
+      for(const row of data.trips){
         if(row.dates[offset]!=='1')continue;
         knownTrips.add(keyOf(row));
         const route=routes.get(row.routeId);
-        record({...row,id:'local-file-'+row.id,company:'JR九州',line:route?.name||'JR在来線',
-          importedLocal:true,number:'',destination:row.stops.at(-1)[0]});
+        record({...row,id:(data===local?'local-file-':'archive-')+row.id,company:'JR九州',line:route?.name||'JR在来線',
+          importedLocal:data===local,archive:data===archive,number:'',destination:row.stops.at(-1)[0]});
       }
     }
     for(const t of builtIn(date))if(!knownTrips.has(keyOf(t)))record(t);
   }
-  window.JRLocal={set,summary,parse,index,builtIn};
+  window.JRLocal={set,setArchive:data=>{archive=data},status,summary,parse,index,builtIn};
 })();

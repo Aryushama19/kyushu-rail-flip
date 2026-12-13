@@ -8,7 +8,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #stationSheet input,#stationSheet select{padding:.4em .5em;margin-top:4px}
 #stationSheet select{text-overflow:ellipsis}
 .tt-top,.tt-footer,.tt-days,.tt-index,#ttContext,#ttLegend,.tt-sign{display:flex;align-items:center;justify-content:space-between;gap:.65em}
-.tt-top{padding-top:.55em;margin-bottom:.55em}
+.tt-top{padding-top:.55em;margin-bottom:.55em;flex-wrap:wrap}
 .tt-top button,.tt-footer button{background:none;padding:.35em .65em;min-height:35px;color:#e7e4da;border-color:#575d62;font-size:.88em}
 #findStation{color:var(--gold);border-color:#927951}
 #ttFind{margin-bottom:1em}
@@ -46,10 +46,10 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #ttLegend span:before{content:'';display:inline-block;margin-right:.32em;width:.63em;height:.63em;background:currentColor}
 #ttLegend small{margin-left:auto;font-size:.96em}
 .ink-local{--inkColor:#132c42}.ink-blue{--inkColor:#0056a3}.ink-pink{--inkColor:#a51465}.ink-red{--inkColor:#b33122}.ink-green{--inkColor:#006445}
-.departureGrid{table-layout:fixed}
+.departureGrid{table-layout:fixed;--hour-width:52px}
+.departureGrid col:first-child,.departureGrid th:first-child{width:var(--hour-width)}
 .departureGrid th,.departureGrid td{padding:0;text-align:center;border:0;border-bottom:1px solid var(--rule)}
 .departureGrid th{background:var(--navy);color:white;letter-spacing:.05em}
-.departureGrid th:first-child{width:52px}
 .departureGrid thead th{position:sticky;top:0;z-index:2;padding:.45em .55em;font-size:.9em}
 .departureGrid thead th+th{text-align:left;background:#344f64;padding-inline:1.1em}
 .departureGrid thead small{font-weight:500}
@@ -91,7 +91,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
   .tt-index{padding:.4em .55em;font-size:.89em}
   #ttLegend{gap:.35em .85em;padding:.52em .72em;font-size:.79em}
   #ttLegend small{margin-left:0}
-  .departureGrid th:first-child{width:40px}
+  .departureGrid{--hour-width:40px}
   .minuteRow{grid-template-columns:repeat(auto-fill,minmax(4.35em,1fr));padding:2px}
 }
 @media(max-width:370px){
@@ -107,6 +107,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 
 
 #ttResults tbody tr{scroll-margin-top:2.5em}
+#ttResults .minuteRow{align-content:center}
 #ttResults .tripitem span{line-height:1.18}
 @media(min-width:800px){
   #ttResults.split{display:grid;grid-template-columns:1fr 1fr;align-items:start;column-gap:3px;background:#e1e7ea}

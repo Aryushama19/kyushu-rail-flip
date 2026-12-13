@@ -144,7 +144,8 @@
     if (t.destination!==end) notice.push('停車駅と時刻の案内は'+end+'までです。終点までの距離は'+t.destination+'までを含みます。');
     if (t.estimated) notice.push('運行間隔をもとにした目安の時刻です。');
     if (t.note) notice.push(t.note);
-    if(t.importedLocal)notice.push('端末に保存した時刻です。種別は停車駅から推定しています。');
+    if(t.archive)notice.push('JRの参考時刻です。'+(t.stationClass?'乗車駅の種別を表示します。':'種別は停車駅などからの推定です。'));
+    else if(t.importedLocal)notice.push('端末に保存した時刻です。種別は停車駅から推定しています。');
     else if(t.company.includes('JR'))notice.push('JRの参考時刻です。未収録の時刻は「―」で表示します。乗車前に公式案内をご確認ください。');
     const lines=t.stops.map(([name,,,a,d],i)=>
       '<tr'+(i===index?' class="match"':'')+'><td style="overflow-wrap:anywhere">'+esc(name)+(i===index?'　乗車':'')+
@@ -153,7 +154,7 @@
       '<p style="margin:0">'+esc(dayName(filter.date))+'　'+esc(summary(t))+'</p>'+
       '<h3 style="margin-top:.4em;overflow-wrap:anywhere">'+esc(hm(from[4]))+' '+esc(from[0])+' 発　'+esc(t.destination)+' 行</h3>'+
       notice.map(text=>'<p class="notice">'+esc(text)+'</p>').join('')+
-      (t.importedLocal?'<label>列車種別<select id="tripKind">'+['普通','快速','区快'].map(k=>'<option'+(t.kind===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label>':'')+
+      (t.importedLocal||t.archive?'<label>列車種別<select id="tripKind">'+['普通','快速','区快'].map(k=>'<option'+(t.kind===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label>':'')+
       '<table><thead><tr><th scope="col">停車駅</th><th scope="col">着</th><th scope="col">発</th></tr></thead><tbody>'+lines+'</tbody></table>'+
       '<div class="formfoot"><button id="ttBack">一覧へ</button><button class="primary" id="ttChoose" style="flex:2">この列車を選択</button></div>');
     byId('ttBack').onclick=back;
@@ -184,7 +185,7 @@
     window.present('駅別時刻表',
       '<section id="stationSheet">'+
       '<div class="tt-top"><button id="findStation"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>駅名から探す</button>'+
-      '<button id="jrLocal">JR普通・快速を追加</button></div>'+
+      '<button id="jrLocal">JRダイヤ</button></div>'+
       '<div id="ttFind" hidden><input id="ttQuery" type="search" aria-label="駅名検索" placeholder="駅名・ひらがな・カタカナ" autocomplete="off"><div id="ttHits"></div></div>'+
       '<div class="tt-fields"><label>乗車駅<select id="stationSelect"></select></label><label>路線・直通経路<select id="lineSelect"></select></label></div>'+
       '<div class="tt-days"><div id="ttDays" role="group" aria-label="曜日の切り替え"></div><input id="daySelect" type="date" min="1900-01-01" max="2099-12-31" aria-label="運行日（日本時間）" required></div>'+
@@ -236,8 +237,9 @@
         group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
           '<a href="https://www.jr-odekake.net/" target="_blank" rel="noreferrer">JR西日本 ↗</a>':'';
       const imported=trains.some(e=>e.trip.importedLocal);
+      const estimated=trains.some(e=>e.trip.archive&&!e.trip.stationClass);
       const special=['hakata-minami','fukuhoku'].includes(id)&&filter.date>='2026-12-30'&&filter.date<='2027-01-03';
-      const msg=trains.length?(special?'年末年始の土休日ダイヤ':imported?'普通・快速の種別は推定です':group.jr?'収録便のみ・参考時刻':''):
+      const msg=trains.length?(special?'年末年始の土休日ダイヤ':imported?'普通・快速の種別は推定です':estimated?'一部の種別は推定です':group.jr?'参考時刻':''):
         'この駅・日付の発車時刻は未収録です。';
       byId('ttContext').innerHTML='<span>'+esc(msg)+'</span>'+official;
       byId('ttContext').hidden=!msg&&!official;
@@ -288,7 +290,7 @@
       const table=document.createElement('table');
       table.className='departureGrid'+(trains.some(e=>e.trip.name)||types.size>1?' annotated':'');
       table.setAttribute('aria-label',filter.station+'駅 '+group.route.name+' '+directionLabel(trains));
-      table.innerHTML='<thead><tr><th scope="col">時</th><th scope="col">発車分　<small>上段は行先</small></th></tr></thead>';
+      table.innerHTML='<colgroup><col><col></colgroup><thead><tr><th scope="col">時</th><th scope="col">発車分　<small>上段は行先</small></th></tr></thead>';
       let tbody=table.createTBody();
       results.append(table);
       const first=Math.floor(trains[0].time/60),last=Math.floor(trains.at(-1).time/60);
@@ -298,7 +300,7 @@
       for(let hour=first;hour<=last;hour++){
         if(split&&hour===Math.ceil((last+first+1)/2)){
           const later=table.cloneNode(false);
-          later.append(table.tHead.cloneNode(true));
+          later.append(table.querySelector('colgroup').cloneNode(true),table.tHead.cloneNode(true));
           tbody=later.createTBody();results.append(later);
         }
         const row=tbody.insertRow();
@@ -353,8 +355,8 @@
     function setRoute(){
       group=groups.find(g=>g.id===filter.line)||groups[0];
       filter.line=group.id;
-      const saved=window.JRLocal.summary(filter.date);
-      byId('jrLocal').textContent=saved?(saved.today?'JR普通・快速　保存済':'JR普通・快速　期間外'):'JR普通・快速を追加';
+      const saved=window.JRLocal.status(filter.date);
+      byId('jrLocal').textContent=saved?(saved.manual?'JRダイヤ・端末版':'JRダイヤ'):(JRArchive.ready?'JRダイヤ・期間外':'JRダイヤ・再読込');
       if(!group.names.has(filter.station))filter.station=group.entries.has('博多')?'博多':
         [...group.names].find(n=>group.entries.has(n))||[...group.names][0]||'';
       options(station,[...group.names].map(n=>[n,n]),filter.station);
@@ -473,25 +475,39 @@
   }
   function localManager(message=''){
     const data=window.JRLocal.summary(filter.date);
+    const status=window.JRLocal.status(filter.date);
+    const calendar=window.JRCalendar;
     window.present('JRの普通・快速',
-      (data?'<h3>端末に保存済み</h3><p>'+esc(data.start+' 〜 '+data.end)+'<br>'+
-        data.count.toLocaleString('ja-JP')+'件の運行パターン　'+esc(dayName(filter.date))+'は'+data.today.toLocaleString('ja-JP')+'本</p>':'')+
-      '<p>全国鉄道データから九州を走る普通・快速・区間快速を取り出し、平日と土休日の時刻をこのブラウザに保存します。</p>'+
+      (status?'<h3>'+esc(dayName(filter.date))+'　'+status.today.toLocaleString('ja-JP')+'本</h3><p>'+
+        (status.manual?'端末で追加したダイヤを優先中':'普通・快速・区間快速を自動収録')+'<br>'+
+        esc(status.start+' 〜 '+status.end)+'　'+status.count.toLocaleString('ja-JP')+'パターン</p>':'')+
+      (JRArchive.ready?'<p>標準ダイヤ　'+calendar.start+' 〜 '+calendar.end+'<br>'+
+        (JRArchive.offline?'オフライン用に保存済み':'この画面を開いている間は利用できます')+'</p>':
+        '<p>標準ダイヤの読み込みに失敗しました。接続を確認して再試行してください。</p><button id="jrRetry" class="wide">標準ダイヤを再読み込み</button>')+
+      '<p>停車駅から種別を推定した便もあります。運休・臨時便は公式の案内をご確認ください。'+source+'</p>'+
+      '<details id="jrOptions"'+(data||message?' open':'')+'><summary>別のダイヤを追加・管理</summary>'+
+      (data?'<p>追加済み　'+esc(data.start+' 〜 '+data.end)+'</p>':'')+
+      '<p>新しい全国鉄道データを手動で追加できます。ファイルは端末内で処理します。</p>'+
       '<ol class="importSteps"><li><a href="https://jbb.ghsq.de/gtfs/jp-jr.gtfs.zip" target="_blank" rel="noreferrer">全国鉄道のZIPをダウンロード ↗</a><br>外部配信・約47 MB</li>'+
       '<li>解凍せずに「jp-jr.gtfs.zip」を選択してください。</li></ol>'+
       '<input type="file" id="jrFile" hidden accept=".zip,application/zip">'+
       '<button class="wide primary" id="jrImport">ZIPを選択して'+(data?'更新':'保存')+'</button>'+
       '<p id="jrStatus" role="status">'+esc(message)+'</p>'+
-      '<p>対応形式は jr-gtfs の全国版です。配信元の更新で内容が変わります。普通・快速の区別は停車駅から推定します。臨時便や運行変更は公式案内でご確認ください。</p>'+
-      '<p>ファイルは端末の外に送信されません。'+source+'</p>'+
-      '<div class="formfoot">'+(data?'<button id="jrDelete">削除</button>':'')+
+      (data?'<button id="jrDelete">追加分を削除</button>':'')+'</details><div class="formfoot">'+
       '<button id="jrReturn" style="flex:2">駅別時刻表へ</button></div>');
-    const input=byId('jrFile'),button=byId('jrImport'),status=byId('jrStatus'),del=byId('jrDelete');
-    const update=text=>{status.textContent=text};
+    const input=byId('jrFile'),button=byId('jrImport'),feedback=byId('jrStatus'),del=byId('jrDelete');
+    const update=text=>{feedback.textContent=text};
     const busy=v=>{button.disabled=v;if(del)del.disabled=v};
     if(localBusy){busy(true);update('別の画面でデータを読み込み中です。')}
     button.onclick=()=>input.click();
     byId('jrReturn').onclick=()=>search();
+    const retry=byId('jrRetry');
+    if(retry)retry.onclick=async()=>{
+      retry.disabled=true;retry.textContent='読み込み中…';
+      await JRArchive.retry();
+      if(retry.isConnected&&byId('modal').open)localManager();
+      else if(byId('stationSheet')&&byId('modal').open)search();
+    };
     input.onchange=async()=>{
       if(!input.files.length||localBusy)return;
       const file=input.files[0];input.value='';
@@ -576,7 +592,7 @@
     }
     window.present('駅別時刻表','<p id="ttLoading" role="status">時刻表を読み込み中…</p>');
     const loading=byId('ttLoading');
-    await load();
+    await Promise.all([load(),JRArchive.load()]);
     if (loading.isConnected && byId('modal').open) search();
   };
 })();
