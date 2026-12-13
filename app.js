@@ -114,21 +114,24 @@ function activeLine(){
 }
 function displayClass(kind){
   const name=kind==='普通'?'':journey.name,num=kind==='普通'?'':journey.number;
-  $('service').hidden=!name;$('number').hidden=!num;
-  $q('.trainrow').className='trainrow '+(name?(num?'':'unnum'):(num?'unnamed':'local'));
+  // Each drum has its own blank leaf, even when both name and number are absent.
+  $q('.case').dataset.kind=kind;
   change('kind',kind);change('service',name);change('number',num?num+'号':'');
 }
+function displayLine(line){
+  $('route').style.setProperty('--routeWidth',clamp(line.length*3.65+4,22,54)+'cqw');
+  change('route',line);
+}
 function setUp(){
-  const line=activeLine();
-  $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
+  displayLine(activeLine());
   displayClass(journey.kind);
-  change('route',line);change('dest',journey.through||end(route.stations)[0]);updateTarget();
+  change('dest',journey.through||end(route.stations)[0]);updateTarget();
 }
 function updateTarget(){
   const external=typeof target==='object';
   const s=external?target.name:route.stations[target][0];
   $('targetSuffix').textContent=external?'直線':'まで';
-  $('target').style.setProperty('--targetWidth',clamp(s.length*2.45+2.3,7.8,17.8)+'cqw');
+  $('target').style.setProperty('--targetWidth',clamp(s.length*2.9+3,9.4,18.3)+'cqw');
   change('target',s);title($('pick'),s+(external?'（'+target.pref+'・直線）':'')+'までの距離・駅を変更');
 }
 function updateMode(){
@@ -149,10 +152,7 @@ function draw(){
     if(kind&&kind!==$('kind').dataset.value)displayClass(kind);
   }
   const line=activeLine();
-  if(!unknown&&line!==$('route').dataset.value){
-    $('route').style.setProperty('--routeWidth',clamp(line.length*3.05+3,20.3,52)+'cqw');
-    change('route',line);
-  }
+  if(!unknown&&line!==$('route').dataset.value)displayLine(line);
   const phase=unknown?(badGPS?'位置不明':'測位中'):a.at?'ただいま':(a.soon?'まもなく':'次は')+(a.terminal&&!journey.through?' 終点':'');
   change('phase',phase);change('station',unknown?'―':route.stations[stops[a.next]][0],unknown?'':route.stations[stops[a.next]][3]||'');
   for(let n=0;n<3;n++){

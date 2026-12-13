@@ -178,8 +178,7 @@
   }
   // Station signs use the readings from the route, never a guessed reading.
   const kana=text=>text.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).trim();
-  const color=t=>({'みずほ':'red','さくら':'pink','つばめ':'blue','かもめ':'red'}[t.name]||
-    ({'特急':'red','新幹線':'blue','快速':'blue','区快':'green'}[t.kind]||'local'));
+  const color=t=>({'特急':'red','新幹線':'gold','快速':'blue','区快':'green'}[t.kind]||'local');
   const shortType=t=>t.kind==='新幹線'&&t.name?t.name:t.kind;
   function search(scroll=0,selectedKind='') {
     window.present('駅別時刻表',
@@ -270,6 +269,7 @@
       tabs.replaceChildren();tabs.hidden=choices.length<2;
       if(!tabs.hidden)for(const k of ['',...choices]){
         const b=document.createElement('button');
+        b.dataset.kind=k;
         b.textContent=k||'すべて';b.setAttribute('aria-pressed',String(k===kind));
         b.onclick=()=>{kind=k;draw()};
         tabs.append(b);

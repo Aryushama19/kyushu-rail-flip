@@ -46,23 +46,57 @@ window.Board=(()=>{
     }
     return t.replaceAll('ou','o').replaceAll('oo','o').replaceAll('uu','u').toUpperCase();
   }
+  // Long names share one physical leaf. Keep both rows together as it turns.
+  const wrapAt={service:6,dest:7,station:8,sampleFlap:8,stop0:7,stop1:7,stop2:7,target:6,route:15};
+  const breaks=new Map([['シーサイドライナー',5],['にちりんシーガイア',4],['ハウステンボス',3],
+    ['リレーかもめ',3],['ゆふいんの森',4],['西鉄福岡（天神）',4],['南阿蘇水の生まれる里白水高原',7]]);
+  function writeLabel(label,id,value){
+    const chars=Array.from(value);
+    if(id==='phase'&&value.includes(' ')){
+      const cut=value.indexOf(' ')+1;
+      label.append(value.slice(0,cut),document.createElement('br'),value.slice(cut));
+    }else if(chars.length>=wrapAt[id]){
+      let cut=breaks.get(value)||Math.ceil(chars.length/2);
+      if(/[ーぁぃぅぇぉっゃゅょァィゥェォッャュョ）]/.test(chars[cut]))cut++;
+      label.append(chars.slice(0,cut).join(''),document.createElement('br'),chars.slice(cut).join(''));
+    }else{
+      label.textContent=value;return;
+    }
+    label.className='pair';
+  }
   function half(id,value,low){
     const h=create(low?'half low':'half'), f=create('face'), label=document.createElement('span');
-    label.textContent=value;f.append(label);
+    if(id==='kind')h.dataset.kind=value;
+    writeLabel(label,id,value);f.append(label);
     const sub=id==='station'||id==='sampleFlap'?reading(value,$(id).dataset.value===value?$(id).dataset.kana:''):id==='phase'?phases[value]:null;
     if(sub){const small=document.createElement('small');small.textContent=sub;f.append(small)}
     h.append(f);return h;
   }
   function fit(el){
-    if(!el.clientWidth)return;
-    for(const f of el.querySelectorAll('.face')){
-      f.style.fontSize='';
-      const limit=el.clientWidth-(el.id==='station'?22:Math.min(16,el.clientWidth*.16));
-      const label=f.firstChild;
-      if(label.offsetWidth>limit)f.style.fontSize=(parseFloat(getComputedStyle(f).fontSize)*limit/label.offsetWidth)+'px';
-      if(f.children.length>1){
-        const e=f.lastChild;e.style.fontSize='';
-        if(e.offsetWidth>limit)e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*limit/e.offsetWidth)+'px';
+    const leaf=el.firstElementChild;
+    if(!leaf?.clientWidth)return;
+    const width=leaf.clientWidth-Math.min(16,Math.max(6,leaf.clientWidth*.087));
+    const height=leaf.clientHeight-1;
+    const labels=[];
+    for(const f of leaf.querySelectorAll('.face')){
+      const label=f.firstElementChild,sub=label.nextElementSibling;
+      label.style.fontSize='';
+      labels.push({label,sub});
+    }
+    // Measure outside the turn's transform. Narrow the glyphs a little before
+    // reducing their height. Re-measure with the actual font and letter spacing.
+    for(const item of labels){
+      const {label,sub}=item;
+      if(!label.textContent)continue;
+      const room=height-(sub?sub.offsetHeight+parseFloat(getComputedStyle(sub).marginTop):0);
+      const factor=Math.min(1,room/label.offsetHeight,width/(.72*label.offsetWidth));
+      if(factor<1)item.size=Math.max(1,parseFloat(getComputedStyle(label).fontSize)*factor);
+    }
+    for(const {label,size} of labels)if(size)label.style.fontSize=size+'px';
+    for(const {label,sub} of labels){
+      for(const text of [label,sub])if(text){
+        const w=text.offsetWidth;
+        text.style.transform=w>width?'scaleX('+width/w+')':'';
       }
     }
   }

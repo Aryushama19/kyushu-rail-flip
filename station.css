@@ -45,7 +45,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #ttLegend span{font-weight:700;color:var(--inkColor);white-space:nowrap}
 #ttLegend span:before{content:'';display:inline-block;margin-right:.32em;width:.63em;height:.63em;background:currentColor}
 #ttLegend small{margin-left:auto;font-size:.96em}
-.ink-local{--inkColor:#132c42}.ink-blue{--inkColor:#0056a3}.ink-pink{--inkColor:#a51465}.ink-red{--inkColor:#b33122}.ink-green{--inkColor:#006445}
+.ink-local{--inkColor:#132c42}.ink-blue{--inkColor:#0056a3}.ink-gold{--inkColor:#805000}.ink-red{--inkColor:#b3212a}.ink-green{--inkColor:#006445}
 .departureGrid{table-layout:fixed;--hour-width:52px}
 .departureGrid col:first-child,.departureGrid th:first-child{width:var(--hour-width)}
 .departureGrid th,.departureGrid td{padding:0;text-align:center;border:0;border-bottom:1px solid var(--rule)}
@@ -129,7 +129,7 @@ dialog:has(#stationSheet) .dialoghead{padding-block:.5em;border-bottom:1px solid
 #classTabs{display:flex;align-items:center;margin:.35em 0 .6em}
 #classTabs button{font-size:.92em;flex:1;padding:.26em .35em;min-height:36px;background:transparent;border-color:#464e54}
 #classTabs button+button{border-left:0}
-#classTabs button[aria-pressed=true]{color:var(--gold);background:#151719;box-shadow:inset 0 -2px var(--gold)}
+#classTabs button[aria-pressed=true]{color:var(--accent-ink,var(--gold));background:#151719;box-shadow:inset 0 -2px currentColor}
 #jrLocal{color:#eee8db;border-color:#646667}
 .importSteps{padding-left:1.4em;line-height:1.8;font-size:.94em}
 .importSteps li{padding:.35em .25em}
