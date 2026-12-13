@@ -2,6 +2,14 @@
 (() => {
   'use strict';
   const routes=new Map(window.Routes.map(r=>[r.id,r]));
+  const sanyo=routes.get('sanyo-shinkansen'), east=window.JRTokaido;
+  const eastOnly=new Set(east?.stations.slice(0,-1).map(s=>s[0]));
+  const through=east&&{
+    id:'via-tokaido-sanyo',name:'東海道・山陽新幹線',company:'JR東海・JR西日本',
+    stations:east.stations.slice(0,-1).concat(sanyo.stations),
+    segments:east.segments.concat(sanyo.segments),
+    lines:east.segments.map(()=>east.name).concat(sanyo.segments.map(()=>sanyo.name))
+  };
   const holidays=new Set([
     '2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29',
     '2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11',
@@ -32,11 +40,54 @@
         stops:[[...start.slice(0,3),null,m],[...end.slice(0,3),i?null:m+8,null]]};
     }));
   }
+  // Calendar records refer to the same three 9shuu files as the local services.
+  // Keep just the matching rows and preserve the basic schedule if offline.
+  let times=new Map();
+  function setShinkansenTimes(calls){
+    times=new Map();
+    for(const run of window.JRShinkansenCalendar?.runs||[]){
+      const ref=run[4];
+      if(ref>=0&&calls.has(ref))times.set(ref,calls.get(ref));
+    }
+  }
+  const points=new Map();
+  for(const r of [routes.get('sanyo-kyushu'),routes.get('nishi-kyushu-shinkansen'),east]){
+    if(r)for(const s of r.stations)points.set(s[0],s.slice(0,3));
+  }
+  function datedShinkansen(date,basic){
+    const data=window.JRShinkansenCalendar;
+    if(!data||!through||date<data.start||date>data.end)return basic;
+    const day=(Date.parse(date)-Date.parse(data.start))/86400000;
+    const fallback=new Map(basic.filter(t=>t.kind==='新幹線').map(t=>[t.name+t.number,t]));
+    const result=basic.filter(t=>t.kind!=='新幹線');
+    for(const [name,number,pattern,calendar,ref,offset,local] of data.runs){
+      if(data.days[calendar][day]!=='1')continue;
+      const old=fallback.get(name+number),clock=times.get(ref),names=data.paths[pattern];
+      const west=['のぞみ','ひかり','こだま'].includes(name);
+      const routeId=west?'sanyo-shinkansen':name==='かもめ'?'nishi-kyushu-shinkansen':
+        names.includes('小倉')?'sanyo-kyushu':'kyushu-shinkansen';
+      const tokaido=west&&names.some(n=>eastOnly.has(n));
+      const route=tokaido?through:routes.get(routeId);
+      let p=0;
+      const stops=names.map((n,i)=>{
+        let pair=clock?.[i+offset];
+        if(local[p]?.[0]===i)pair=local[p++].slice(1);
+        if(!pair)pair=old?.stops.find(s=>s[0]===n)?.slice(3);
+        const [a,d]=pair||[];
+        return [...points.get(n),a>=0?a:null,d>=0?d:null];
+      });
+      result.push({id:old?.id||'jr-bullet-'+name+number,routeId,tokaido,company:route.company,
+        line:route.name,kind:'新幹線',name,number,destination:names.at(-1),stops,
+        note:old?.note||''});
+    }
+    return result;
+  }
   function trips(date) {
     if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
         new Date(date).toISOString().slice(0,10)!==date) return [];
-    return [minami,window.JRShinkansenTrips,window.JRWestKyushuTrips,
+    const basic=[minami,window.JRShinkansenTrips,window.JRWestKyushuTrips,
       window.JREastKyushuTrips,window.JRExtraTrips,window.JRDesignTrips].flatMap(get=>get(date));
+    return datedShinkansen(date,basic);
   }
 
   // A train can continue beyond a saved route. Preserve the line geometry on
@@ -51,6 +102,7 @@
     return {stations,segments,lines:segments.map(()=>line||r.name)};
   }
   function path(t) {
+    if(t.tokaido)return through;
     const r=routes.get(t.routeId), has=name=>t.stops.some(s=>s[0]===name);
     const pathParts=[];
     if (['hakata-takeo','hakata-hizenkashima','hakata-htb'].includes(r.id) &&
@@ -88,6 +140,7 @@
   // Shared track alone is insufficient. Hakata–Yoshizuka, for instance,
   // carries trains for both the Kagoshima and the Fukuhoku Yutaka lines.
   const corridors={
+    'sanyo-shinkansen':['sanyo-kyushu'],
     'sanyo-kyushu':['kyushu-shinkansen','sanyo-shinkansen'],
     'hakata-takeo':['kagoshima','nagasaki','sasebo'],
     'hakata-htb':['kagoshima','nagasaki','sasebo','omura'],
@@ -130,5 +183,5 @@
       });
     }
   }
-  window.JRRail={dayType,trips,index,calling};
+  window.JRRail={dayType,trips,index,calling,setShinkansenTimes};
 })();

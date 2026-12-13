@@ -5,6 +5,7 @@
   const root='https://aryushama19.github.io/9shuu/data/journeys/';
   const invalid=()=>{throw new Error('保存版の運行データが一致しません。')};
   const references=new Set(JRCalendar.runs.map(t=>t[2]));
+  for(const run of window.JRShinkansenCalendar?.runs||[])if(run[4]>=0)references.add(run[4]);
   function extract(file,byTrip){
     if(file.schema!==1)invalid();
     for(const [id,calls] of file.trips){
@@ -81,6 +82,7 @@
       const byTrip=new Map();
       for(const file of files)extract(file,byTrip);
       JRLocal.setArchive(assemble(byTrip));
+      window.JRRail.setShinkansenTimes(byTrip);
       ready=true;
       return true;
     }catch{

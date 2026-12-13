@@ -303,7 +303,7 @@ function editJourney(now=journey,exampleSelected=false){
   };
   const selected=()=>Array.from($('checks').querySelectorAll('input:checked'),n=>Number(n.value));
   function updateSummary(){
-    window.renderOfficial($('editOfficial'),{line:base.id,station:base.stations[+a.value][0],
+    window.renderOfficial($('editOfficial'),{line:base.id==='via-tokaido-sanyo'?'sanyo-shinkansen':base.id,station:base.stations[+a.value][0],
       direction:Math.sign(+b.value- +a.value),date:now.date},kind.value);
     $('apply').disabled=a.value===b.value;
     $('finishLabel').textContent=base===now.custom&&now.through&&+b.value===now.finish?'案内区間の末端':'行先';
@@ -451,6 +451,8 @@ $('about').onclick=()=>{
   <h3>精度と収録範囲</h3>
   <p>距離は線路形状に沿った概算です。線路情報がない区間と汎用GTFSは駅間を直線で結びます。GPSの誤差、トンネル、並走区間、折り返し等により位置や速度に誤差が出ます。運休や遅延には対応していません。降車の際は車内の放送と表示をご確認ください。</p>
   <p>九州を中心に${Routes.length}経路を収録。時刻表にはJRの普通・快速・新幹線・在来線特急・観光列車・博多南線の一部と、福岡市地下鉄・熊本市電・熊本電鉄を収録。JRの時刻は公表時点の参考情報です。</p>
+  <h3>小倉・博多の新幹線</h3>
+  <p>小倉・博多から「のぞみ」などを探すときは、「駅別時刻表」で山陽新幹線を選び、方面と列車名を押します。「のぞみ」「ひかり」「こだま」は2026年11月20日〜2027年2月28日に九州に停車する列車が対象です。</p>
   <h3>JR九州の公式時刻表</h3>
   <p>「駅別時刻表」「停車駅と時刻」「列車設定」の「JR九州 公式時刻表」で公式サイトを開けます。日付・方面を確認し、発車時刻を押すと列車の詳細が表示されます。「戻る」で入力中の画面に戻ります。表示できないときは「別窓 ↗」をお試しください。公式サイトの閲覧には通信が必要です。</p>
   <h3>JRの普通・快速</h3>

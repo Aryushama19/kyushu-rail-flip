@@ -6,7 +6,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 global.window=global;
 require('../routes.js');
-for(const m of ['index','routing','rapid','municipal','local','calendar','archive'])require('../jr/'+m);
+for(const m of ['index','routing','rapid','municipal','local','calendar','shinkansen-calendar','archive'])require('../jr/'+m);
 
 test('冬の運行日と停車パターン。平日・土日を別に数える',()=>{
   const {start,end,runs,paths,stations,days}=JRCalendar;
@@ -73,4 +73,27 @@ test('公開済み3日分から全便を復元して、駅順と発車分を照�
     }
   }
   assert.equal(count,43703);
+});
+
+test('新幹線の各停車駅が保存済みの旅程に対応する',{skip:!process.env.JOURNEYS_DIR},()=>{
+  const refs=new Map();
+  for(const [date] of JRCalendar.inputs){
+    JRArchive.extract(JSON.parse(fs.readFileSync(path.join(process.env.JOURNEYS_DIR,date+'.json'))),refs);
+  }
+  let matched=0;
+  const {paths,runs}=JRShinkansenCalendar;
+  for(const [name,no,p,,id,offset,local] of runs){
+    if(id>=0){matched++;assert.ok(refs.has(id),name+no)}
+    const known=new Map(local.map(([i,a,d])=>[i,[a,d]]));
+    let last=-1;
+    for(const [i,station] of paths[p].entries()){
+      const [a,d]=known.get(i)||refs.get(id)[i+offset];
+      if(i)assert.ok(a>=last,name+no+station);
+      else assert.equal(a,-1);
+      if(i===paths[p].length-1)assert.equal(d,-1);
+      else assert.ok(d>=a&&d>=0&&d<27*60);
+      last=d;
+    }
+  }
+  assert.equal(matched,341);
 });

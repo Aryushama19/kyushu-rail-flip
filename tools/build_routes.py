@@ -55,7 +55,7 @@ def route(identifier, name, itinerary, company='JR九州'):
     if name.startswith('くま川'):
         points[0] = ['人吉温泉', *points[0][1:3],'ひとよしおんせん']
     assert len(set(p[0] for p in points)) == len(points), name
-    assert len(points) >= 2 and all(30 < a < 36 and 128 < b < 136 for _, a, b, _ in points)
+    assert len(points) >= 2 and all(30 < a < 36 and 128 < b < 140 for _, a, b, _ in points)
     routes.append(dict(id=identifier, name=name, company=company, stations=points))
 
 # Split branches before joining through routes. Some input lines contain both branches.
@@ -124,6 +124,9 @@ for l in json.loads(archive.read('json/line.json')):
 for company, identifier, name, start in [('皿倉登山鉄道','sarakura','皿倉山ケーブルカー','山麓'), ('ラクテンチ','rakutenchi','別府ラクテンチケーブル線','雲泉寺')]:
     coords = [[x['name'],x['lat'],x['lng'],{'山麓':'さんろく','山上':'さんじょう','雲泉寺':'うんせんじ','乙原':'おとばる'}[x['name']]] for x in national if x['operator']==company]
     route(identifier,name,sorted(coords,key=lambda p:p[0]!=start),company)
+# A separate continuation for trains going east of Shin-Osaka. Do not
+# shift stored station indices on the existing Sanyo route.
+route('tokaido-shinkansen','東海道新幹線',1002,'JR東海')
 assert len({r['id'] for r in routes})==len(routes)
 def save():
     dataset = json.dumps(routes,ensure_ascii=False,separators=(',',':'))+'\n'
@@ -134,6 +137,8 @@ def save():
 # and local trains) and different operators are never conflated.
 def network(row):
     operator, line = row['operator'], row['line']
+    if operator=='東海旅客鉄道':
+        return line if line=='東海道新幹線' else None
     if operator in ('九州旅客鉄道','西日本旅客鉄道'):
         if '新幹線' in line or line=='博多南線':
             return 'shinkansen' if line in ('九州新幹線','山陽新幹線') else line
@@ -146,6 +151,8 @@ def network(row):
 
 def network_for(route, station_name):
     identifier=route['id']
+    if identifier=='tokaido-shinkansen':
+        return '東海道新幹線'
     if identifier=='kashii':
         return '香椎線'
     if station_name=='下関':
@@ -293,6 +300,11 @@ for route in routes:
 # Keep the station_database position for stations absent or labelled
 # differently in N02, including new stations since the 2024 edition.
 print('Using station_database coordinates for',len(unmatched),'station names')
+east=routes.pop()
+assert len(east['stations'])==17 and len(east['segments'])==16
+assert east['stations'][-1]==routes[2]['stations'][0]
+header='// 東海道新幹線の線形。国土数値情報（N02）2024年度・station_database v20261130 を加工。CC BY 4.0、tools/SOURCES.md 参照。\n'
+(HERE.parent/'jr/tokaido.js').write_text(header+'window.JRTokaido='+json.dumps(east,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 assert len(routes)==73
 assert all(len(r['segments'])==len(r['stations'])-1 for r in routes)
 assert all(p[-1] for r in routes for p in r['stations'])

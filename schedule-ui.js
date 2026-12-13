@@ -224,9 +224,17 @@
   }
 
   const dayTypes=['平日','土曜','日祝'];
+  const onTokaido=(id,name)=>id==='sanyo-shinkansen'&&window.JRTokaido?.stations.slice(0,-1).some(s=>s[0]===name);
   const directionId=e=>String(e.direction||('to-'+e.trip.destination));
   function directionLabel(entries){
     const first=entries[0],id=filter.line,dir=first.direction,name=filter.station;
+    if(id==='sanyo-shinkansen'||id==='sanyo-kyushu'){
+      if(dir<0&&(name==='小倉'||name==='博多')){
+        const tokyo=entries.some(e=>e.trip.destination==='東京');
+        return (name==='博多'?'小倉・':'')+'新大阪'+(tokyo?'・東京':'')+'方面';
+      }
+      if(dir>0&&name==='小倉')return '博多・鹿児島中央方面';
+    }
     if(id==='kyushu-shinkansen'){
       const order=window.Routes.find(r=>r.id===id).stations.map(s=>s[0]);
       const at=order.indexOf(name),k=order.indexOf('熊本');
@@ -293,7 +301,9 @@
     function linkAndManual(){
       const name=filter.station,id=group.id,dir=Number(filter.direction)||0;
       const links=window.jrOfficialLinks(filter,kind);
-      const west=!links&&group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
+      const east=onTokaido(id,name);
+      const otherSite=east?'<a href="https://railway.jr-central.co.jp/jikoku/" target="_blank" rel="noreferrer">JR東海 ↗</a>':
+        !links&&group.jr&&['sanyo','sanyo-shinkansen','sanyo-kyushu'].includes(id)?
           '<a href="https://www.jr-odekake.net/" target="_blank" rel="noreferrer">JR西日本 ↗</a>':'';
       const imported=trains.some(e=>e.trip.importedLocal);
       const estimated=trains.some(e=>e.trip.archive&&!e.trip.stationClass);
@@ -301,9 +311,9 @@
       const msg=trains.length?(special?'年末年始の土休日ダイヤ':imported?'普通・快速の種別は推定です':estimated?'一部の種別は推定です':group.jr?'参考時刻':''):
         'この駅・日付の発車時刻は未収録です。';
       const context=byId('ttContext');
-      context.innerHTML='<span>'+esc(msg)+'</span>'+west;
+      context.innerHTML='<span>'+esc(msg)+'</span>'+otherSite;
       if(links)addOfficial(context,links);
-      context.hidden=!msg&&!links&&!west;
+      context.hidden=!msg&&!links&&!otherSite;
       manual.replaceChildren();
       if(group.imported||(!group.jr&&trains.length))return;
       if(!group.route.stations.some(s=>s[0]===name))return;
@@ -325,9 +335,14 @@
     }
     function draw(){
       const all=entries.filter(e=>directionId(e)===filter.direction);
-      const choices=['普通','快速','区快','特急','新幹線'].filter(k=>all.some(e=>e.trip.kind===k));
+      const byName=group.jr&&all.length>0&&all.every(e=>e.trip.kind==='新幹線'&&e.trip.name);
+      const category=e=>byName?e.trip.name:e.trip.kind;
+      const choices=(byName?['のぞみ','ひかり','こだま','みずほ','さくら','つばめ','かもめ']:
+        ['普通','快速','区快','特急','新幹線']).filter(k=>all.some(e=>category(e)===k));
       if(!choices.includes(kind))kind='';
       const tabs=byId('classTabs');
+      tabs.classList.toggle('nameTabs',byName);
+      tabs.setAttribute('aria-label',byName?'列車名':'列車種別');
       tabs.replaceChildren();tabs.hidden=choices.length<2;
       if(!tabs.hidden)for(const k of ['',...choices]){
         const b=document.createElement('button');
@@ -336,7 +351,7 @@
         b.onclick=()=>{kind=k;draw()};
         tabs.append(b);
       }
-      trains=kind?all.filter(e=>e.trip.kind===kind):all;
+      trains=kind?all.filter(e=>category(e)===kind):all;
       for(const b of directions.children)b.setAttribute('aria-pressed',String(b.value===filter.direction));
       linkAndManual();
       byId('ttPaper').hidden=!trains.length;
@@ -347,7 +362,7 @@
       results.replaceChildren();
       if(!trains.length)return;
       const types=new Map(trains.map(e=>[shortType(e.trip),color(e.trip)]));
-      byId('ttLegend').innerHTML=[...types].map(([name,c])=>'<span class="ink-'+esc(c)+'">'+esc(name)+'</span>').join('')+
+      byId('ttLegend').innerHTML=(byName&&!tabs.hidden?'':[...types].map(([name,c])=>'<span class="ink-'+esc(c)+'">'+esc(name)+'</span>').join(''))+
         '<small>発車分を押すと停車駅を表示</small>';
       const table=document.createElement('table');
       table.className='departureGrid'+(trains.some(e=>e.trip.name)||types.size>1?' annotated':'');
@@ -403,7 +418,8 @@
       const suffix=/電軌|市電/.test(group.route.name)?'電停':n.endsWith('駅')?'':'駅';
       byId('ttStation').textContent=n?n+suffix:'駅未選択';
       byId('ttReading').textContent=reading(n);
-      byId('ttLine').textContent=group.route.name;
+      const east=onTokaido(group.id,n);
+      byId('ttLine').textContent=east?'東海道新幹線':group.route.name;
       directions.replaceChildren();
       for(const [key,list] of ways){
         const b=document.createElement('button');
@@ -429,7 +445,8 @@
         if(!rows.length)return;
         const folder=document.createElement('optgroup');folder.label=title;
         for(const g of rows){
-          const text=g.label.trim()+(g.entries.size?'':'（時刻なし）');
+          const label=onTokaido(g.id,filter.station)?'JR東海 東海道・山陽新幹線':g.label.trim();
+          const text=label+(g.entries.size?'':'（時刻なし）');
           folder.append(new Option(text,g.id));
         }
         line.append(folder);
