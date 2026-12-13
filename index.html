@@ -92,12 +92,12 @@
   <aside id="transferPanel" aria-label="乗換案内" aria-hidden="true" inert>
     <div class="transferScreen">
       <div class="transferHeading">
-        <span><svg aria-hidden="true"><use href="#swap"/></svg>乗換案内<small lang="en">Transfers</small></span>
+        <span><svg aria-hidden="true"><use href="#swap"/></svg><b id="transferTitle">乗換案内</b><small id="transferSub" lang="en">Transfers</small></span>
         <strong id="transferAt"></strong>
         <small id="transferRoman" lang="en"></small>
       </div>
       <button id="transferPages" type="button" disabled>
-        <span id="transferLines"></span><span id="transferDots" aria-hidden="true"></span>
+        <span id="transferLines"></span><span id="transferServices" hidden></span><span id="transferDots" aria-hidden="true"></span>
       </button>
     </div>
     <button id="hideTransfer" type="button"><svg aria-hidden="true"><use href="#close"/></svg>非表示</button>
@@ -114,6 +114,7 @@
 </div></div>
 <div class="utilities">
 <button id="audio" aria-label="フリップ音をオン" title="フリップ音をオン"><svg><use href="#muted"/></svg></button>
+<button id="onward" aria-haspopup="dialog" title="停車駅での乗継案内"><svg><use href="#swap"/></svg>乗継</button>
 <button id="schedule"><svg><use href="#timetable"/></svg>駅別時刻表</button>
 <button id="about"><svg><use href="#info"/></svg>使い方</button>
 </div>
@@ -149,6 +150,7 @@
 <script src="schedule-ui.js"></script>
 <script src="station-picker.js"></script>
 <script src="transfers.js"></script>
+<script src="onward.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

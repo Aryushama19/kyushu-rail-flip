@@ -1,4 +1,4 @@
-// Route connections only. No departure, platform or live service information.
+// Physical interchanges and the onboard display. Departure candidates come from onward.js.
 // Station and line sources (CC BY 4.0) are listed in tools/SOURCES.md.
 (() => {
   'use strict';
@@ -95,9 +95,12 @@
     const roman=document.getElementById('transferRoman');
     const next=document.getElementById('transferPages'),dots=document.getElementById('transferDots');
     const hide=document.getElementById('hideTransfer');
-    let current=null,dismissed=null,timer=null,page=0,pages=[];
+    const services=document.getElementById('transferServices');
+    const title=document.getElementById('transferTitle'),sub=document.getElementById('transferSub');
+    let current=null,dismissed=null,timer=null,page=0,pages=[],trains=[],generation=0,refresh=null,manual=false;
     function close(){
       clearInterval(timer);
+      clearInterval(refresh);generation++;
       current=null;
       panel.inert=true;
       panel.setAttribute('aria-hidden','true');
@@ -105,6 +108,29 @@
     }
     function render(){
       const names=pages[page];
+      const count=pages.length+Number(trains.length>0);
+      title.textContent=names?'乗換案内':'乗継案内';
+      sub.textContent=names?'Transfers':'Trains';
+      panel.setAttribute('aria-label',station.textContent+'の'+title.textContent);
+      lines.hidden=!names;services.hidden=!!names;
+      next.disabled=count<2;
+      if(dots.children.length!==(next.disabled?0:count)){
+        dots.replaceChildren(...(next.disabled?[]:Array.from({length:count},()=>document.createElement('i'))));
+      }
+      for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('active',i===page);
+      const text=names?names.join('、'):trains.map(t=>t.time+'発 '+t.kind+' '+t.service+' '+t.destination+'行').join('、');
+      next.setAttribute('aria-label',text+(count>1?'。次のページを表示 '+(page+1)+'/'+count:''));
+      if(!names){
+        services.replaceChildren(...trains.map(t=>{
+          const row=document.createElement('span');
+          row.dataset.kind=t.kind;
+          row.style.setProperty('--dest-size',Math.max(4,Math.min(7.6,t.destination.length+1.5))+'em');
+          row.innerHTML='<strong></strong><b></b><span></span><em></em>';
+          [t.time,t.kind,t.service,t.destination+' 行'].forEach((v,i)=>row.children[i].textContent=v);
+          return row;
+        }));
+        return;
+      }
       // Long pairs (e.g. the two 平成筑豊鉄道 lines) fit best as two rows.
       const cols=names.length===1||names.length===2&&names.join('').length>13?1:2;
       const lengths=Array(cols).fill(0);
@@ -125,13 +151,11 @@
       lines.style.setProperty('--columns',cols);
       lines.classList.toggle('twoRows',names.length>cols);
       lines.replaceChildren(...chips);
-      for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('active',i===page);
-      next.setAttribute('aria-label',names.join('、')+(pages.length>1?'。次の路線を表示 '+(page+1)+'/'+pages.length:''));
     }
-    function advance(){page=(page+1)%pages.length;render()}
-    next.onclick=()=>{clearInterval(timer);advance()};
+    function advance(){page=(page+1)%(pages.length+Number(trains.length>0));render()}
+    next.onclick=()=>{manual=true;clearInterval(timer);advance()};
     hide.onclick=()=>{dismissed=current;close()};
-    function show(index,point,names){
+    function show(index,point,names,context){
       current=index;
       const name=point[0];
       station.textContent=name;
@@ -140,21 +164,37 @@
       roman.hidden=!reading||reading.length>20;
       roman.classList.toggle('long',name.length*2.6+reading.length>16);
       roman.style.setProperty('--letters',Math.max(1,reading.length));
-      panel.setAttribute('aria-label',name+'の乗換案内');
       station.style.setProperty('--chars',name.length);
-      page=0;pages=[];
+      manual=false;page=0;pages=[];trains=[];
       for(let i=0;i<names.length;i+=4)pages.push(names.slice(i,i+4));
-      next.disabled=pages.length===1;
-      dots.replaceChildren(...(next.disabled?[]:pages.map(()=>document.createElement('i'))));
-      render();
-      if(!next.disabled)timer=setInterval(advance,4000);
-      panel.inert=false;
-      panel.setAttribute('aria-hidden','false');
-      panel.classList.add('visible');
+      function display(){
+        clearInterval(timer);
+        if(!pages.length&&!trains.length){
+          panel.inert=true;panel.setAttribute('aria-hidden','true');panel.classList.remove('visible');
+          return;
+        }
+        if(page>=pages.length&&!trains.length)page=0;
+        render();
+        if(!manual&&!next.disabled)timer=setInterval(advance,4000);
+        panel.inert=false;panel.setAttribute('aria-hidden','false');
+        panel.classList.add('visible');
+      }
+      if(pages.length)display();
+      if(!context)return;
+      const id=++generation;
+      async function updateTrains(){
+        const ctx=context();
+        const results=await Onward.board(ctx).catch(()=>[]);
+        if(generation!==id)return;
+        trains=results;
+        display();
+      }
+      updateTrains();
+      if(context().gps)refresh=setInterval(updateTrains,30000);
     }
     return {
       reset(){close();dismissed=null},
-      update(state,unknown,route,stops,lineAt,through){
+      update(state,unknown,route,stops,lineAt,through,connectionContext){
         const i=stops[state.next];
         // Latch the approach through braking and dwell, even if the
         // speed-dependent warning distance shrinks while the train slows.
@@ -164,10 +204,11 @@
         if(i<route.stations.length-1)riding.push(lineAt(i));
         else if(through&&route.stations[i][0]==='姪浜')riding.push('筑肥線');
         const names=connections(route.stations[i],riding);
-        if(names.length)show(i,route.stations[i],names);
+        const context=connectionContext&&(()=>connectionContext(state.next));
+        if(names.length||state.terminal&&!through&&context?.().journey.schedule)show(i,route.stations[i],names,context);
         else current=i;
       }
     };
   }
-  window.Transfers={connections,create};
+  window.Transfers={connections,create,area,together,line:n=>label(key(n))};
 })();

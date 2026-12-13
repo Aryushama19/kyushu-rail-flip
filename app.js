@@ -154,7 +154,7 @@ function draw(){
   if(unknown||a.at||a.next!==approaching)approaching=null;
   if(!unknown&&a.soon)approaching=a.next;
   a.soon=approaching!==null;
-  transfers.update(a,unknown,route,stops,lineAt,journey.through);
+  transfers.update(a,unknown,route,stops,lineAt,journey.through,connectionContext);
   const next=a.at?a.next+1:a.next;
   if(!unknown&&journey.kinds){
     const kind=journey.kinds[clamp(next-1,0,journey.kinds.length-1)];
@@ -390,6 +390,18 @@ function editJourney(now=journey,exampleSelected=false){
   };
 }
 $('settings').onclick=()=>editJourney();
+function connectionContext(index){
+  const i=stops[index];
+  return {point:route.stations[i],previous:route.stations[stops[index-1]],before:route.stations[i-1],
+    incoming:lineAt(i-1),outgoing:i<route.stations.length-1?lineAt(i):journey.through?'筑肥線':'',
+    journey,index,terminal:index===stops.length-1&&!journey.through,gps:mode==='gps',
+    remaining:Math.max(0,nav.km[i]-km),speed:lastFix&&!badGPS?speed:null};
+}
+$('onward').onclick=()=>{
+  const state=nav.status(km,speed);
+  const first=mode==='gps'&&(!lastFix||badGPS)?1:Math.max(1,state.next);
+  Onward.open(stops.slice(first).map((_,i)=>connectionContext(first+i)));
+};
 $('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0],journey.selectedDirection,journey.date);
 const normalize=s=>s.normalize('NFKC').replace(/[ 　・()]/g,'');
 const near=(s,p)=>Math.hypot(s[1]-p[1],s[2]-p[2])<.006;
@@ -435,6 +447,7 @@ function pathForSearch(trip){
 window.chooseTrip=(trip,stopIndex,ride)=>{
   const gps=mode==='gps'||!!ride;
   const path=railPath(trip);
+  const schedule={id:trip.id,routeId:trip.routeId,times:trip.stops.slice(stopIndex).map(s=>[s[3],s[4]])};
   if(path){
     const indices=path.indices.slice(stopIndex);
     const j={id:path.r.id,kind:trip.kind,name:trip.name,number:String(trip.number||''),
@@ -443,13 +456,13 @@ window.chooseTrip=(trip,stopIndex,ride)=>{
       let current=trip.kind;
       j.kinds=trip.classes.slice(stopIndex,-1).map(k=>current=k||current);
     }
-    j.selectedDirection=trip.selectedDirection;j.date=trip.date;
+    j.selectedDirection=trip.selectedDirection;j.date=trip.date;j.schedule=schedule;
     if(!findRoute(j.id))j.custom=path.r;
     load(j);modal.close();if(gps)startGPS(ride?.fix);return;
   }
   const custom=asRoute(trip,stopIndex);
   const j={id:custom.id,custom,start:0,finish:custom.stations.length-1,indices:custom.stations.map((s,i)=>i),kind:decks.kind.includes(trip.kind)?trip.kind:'普通',name:trip.name||'',number:trip.number||'',tripRouteId:trip.routeId};
-  j.selectedDirection=trip.selectedDirection;j.date=trip.date;
+  j.selectedDirection=trip.selectedDirection;j.date=trip.date;j.schedule=schedule;
   for(const [s,,,y] of custom.stations)Board.addStation(s,y);
   if(trip.company==='福岡市地下鉄'&&end(custom.stations)[0]==='姪浜'&&
      findRoute('chikuhi').stations.some((s,i)=>i>0&&s[0]===trip.destination)){
@@ -468,6 +481,7 @@ $('about').onclick=()=>{
   <h3>フリップと計器</h3>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に乗換案内が出ます。「非表示」でその駅の案内を閉じられます。乗換先が5路線以上の駅では4秒ごとに表示が切り替わります。路線名を押すと手動でページを送れます。</p>
+  <p>液晶の「乗継案内」には、収録時刻表から発車候補を最大2本表示します。画面下の「乗継」では、先の停車駅・乗継時間・路線を選べます。表示時刻を押すと検索の基準時刻を変更できます。列車を押して停車駅を確認し、「この列車を選択」で次の案内を開始できます。遅れや移動時間は反映されません。</p>
   <p>停車中は現在の駅を、走行中は次の停車駅を表示します。下段にはこれから停まる駅を最大3駅表示します。中央の距離計の駅名を押すと、乗車区間の前方にある駅を指定できます。「全国の駅」から選ぶと直線距離を表示します。</p>
   <p>すべての駅名欄に同じ駅名札を収録しています。車内表示は前方向に進み、長い切り替えは早送りします。「駅名フリップ」では全札を1枚ずつ確認できます。端末の「視差効果を減らす」などが有効な場合は即時に切り替えます。時計は端末時刻を日本時間で表示します。</p>
   <h3>デモ走行</h3>

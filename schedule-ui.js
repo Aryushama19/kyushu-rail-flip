@@ -10,6 +10,7 @@
   const now=()=>window.RideMatch.clock(Date.now());
   const source='<a href="./sources.html">収録範囲・出典</a>';
   const feeds=new Map();
+  let revision=0;
   const wide=matchMedia('(min-width:800px)');
   byId('modal').addEventListener('close',()=>{if(!byId('modal').open)wide.onchange=null});
   let opening, loaded, storageWarning='', importing=false, localBusy=false;
@@ -47,6 +48,7 @@
       });
       groups.get(key).trips.push(trip);
     }
+    revision++;
     feeds.set(record.id,{id:record.id,filename:record.filename,groups:[...groups.values()],data});
   }
   function load() {
@@ -127,7 +129,13 @@
   // previously browsed in the station timetable.
   window.RideSchedule={
     ready:retry=>Promise.all([load(),retry&&navigator.onLine?JRArchive.retry():JRArchive.load()]),
-    catalogue
+    catalogue,
+    get revision(){return revision+'-'+JRArchive.ready},
+    showConnection(entry,line,date,back){
+      const physical=window.Routes.find(r=>r.id===line);
+      const trip=physical?{...entry.trip,line:physical.name}:entry.trip;
+      detail({...entry,trip},back,{line,date,station:trip.stops[entry.index][0],direction:entry.direction});
+    }
   };
 
   // Native options keep user-supplied route and stop names as literal text.
@@ -194,14 +202,14 @@
     el.replaceChildren();
     if(links)addOfficial(el,links);
   };
-  function detail(entry,back) {
+  function detail(entry,back,selection=filter) {
     const {trip:t,index}=entry;
     const end=t.stops.at(-1)[0], from=t.stops[index];
     // A train shown on a shared section can continue on a different branch,
     // e.g. a Miyazaki Airport train listed under the Nippo Main Line.
-    const query=t.direction&&t.views&&window.jrStationLink(filter.line,filter.station)?
-      {...filter,line:t.routeId,direction:t.direction}:filter;
-    const links=window.jrOfficialLinks(query,t.kind)||window.jrOfficialLinks(filter,t.kind);
+    const query=t.direction&&t.views&&window.jrStationLink(selection.line,selection.station)?
+      {...selection,line:t.routeId,direction:t.direction}:selection;
+    const links=window.jrOfficialLinks(query,t.kind)||window.jrOfficialLinks(selection,t.kind);
     const notice=[];
     if (t.destination!==end) notice.push('停車駅と時刻の案内は'+end+'までです。終点までの距離は'+t.destination+'までを含みます。');
     if (t.estimated) notice.push('運行間隔をもとにした目安の時刻です。');
@@ -213,7 +221,7 @@
       '<tr'+(i===index?' class="match"':'')+'><td style="overflow-wrap:anywhere">'+esc(name)+(i===index?'　乗車':'')+
       '</td><td>'+(i===0?'―':esc(hm(a)))+'</td><td>'+(i===t.stops.length-1?'―':esc(hm(d)))+'</td></tr>').join('');
     window.present('停車駅と時刻',
-      '<p style="margin:0">'+esc(dayName(filter.date))+'　'+esc(summary(t))+'</p>'+
+      '<p style="margin:0">'+esc(dayName(selection.date))+'　'+esc(summary(t))+'</p>'+
       '<h3 style="margin-top:.4em;overflow-wrap:anywhere">'+esc(hm(from[4]))+' '+esc(from[0])+' 発　'+esc(t.destination)+' 行</h3>'+
       (links?'<div id="tripOfficial"></div>':'')+
       notice.map(text=>'<p class="notice">'+esc(text)+'</p>').join('')+
@@ -222,7 +230,7 @@
       '<div class="formfoot"><button id="ttBack">一覧へ</button><button class="primary" id="ttChoose" style="flex:2">この列車を選択</button></div>');
     if(links)addOfficial(byId('tripOfficial'),links);
     byId('ttBack').onclick=back;
-    byId('ttChoose').onclick=()=>window.chooseTrip({...t,kind:byId('tripKind')?.value||t.kind,date:filter.date,selectedLine:filter.line,selectedDirection:filter.direction},index);
+    byId('ttChoose').onclick=()=>window.chooseTrip({...t,kind:byId('tripKind')?.value||t.kind,date:selection.date,selectedLine:selection.line,selectedDirection:selection.direction},index);
   }
 
   const dayTypes=['平日','土曜','日祝'];
@@ -598,7 +606,7 @@
         const data=await window.JRLocal.parse(file,update);
         update('端末に保存中…');
         await store('put',{id:'jr-local',data});
-        window.JRLocal.set(data);
+        window.JRLocal.set(data);revision++;
         if(byId('jrStatus')&&byId('modal').open){
           if(filter.date<data.start||filter.date>data.end)filter.date=data.start;
           localBusy=false;
@@ -613,7 +621,7 @@
       del.textContent='削除を確定';
       del.onclick=async()=>{
         busy(true);
-        try{await store('delete','jr-local');window.JRLocal.set(null);localManager('端末から削除しました。')}
+        try{await store('delete','jr-local');window.JRLocal.set(null);revision++;localManager('端末から削除しました。')}
         catch{busy(false);update('削除できませんでした。')}
       };
     };
@@ -653,7 +661,7 @@
           confirm.disabled=true;
           try {
             await store('delete',feed.id);
-            feeds.delete(feed.id);
+            feeds.delete(feed.id);revision++;
             if (list.isConnected) manage(feed.filename+' を削除しました。');
           } catch {
             if (list.isConnected) manage('削除できませんでした。ブラウザの保存設定をご確認ください。');

@@ -88,6 +88,12 @@ const {chromium}=require('playwright');
     await step();await at('博多');
     await page.waitForSelector('#transferLines span:has-text("地下鉄七隈線")');
     await page.tap('#transferPages');
+    // With onward departures a third page follows the two sets of line names.
+    if(await page.locator('#transferServices').isVisible()){
+      assert.equal(await page.textContent('#transferTitle'),'乗継案内');
+      await page.tap('#transferPages');
+    }
+    assert.equal(await page.textContent('#transferTitle'),'乗換案内');
     assert.equal(await page.locator('#transferLines span').count(),4);
     await step();await at('博多');
     await page.tap('#hideTransfer');await at(null);
