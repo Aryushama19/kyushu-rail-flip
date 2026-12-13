@@ -1,4 +1,4 @@
-const version='r10';
+const version='r11';
 const prefix='kyushu-rail-flip:'+self.registration.scope+':';
 const current=prefix+version;
 // Only the app shell and its local assets. Leave the update page and remote feeds on the network.

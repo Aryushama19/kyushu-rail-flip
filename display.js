@@ -142,25 +142,57 @@ window.Board=(()=>{
   // Open-ended 6 and 9 omit the top (0) and bottom (3) segments respectively.
   const masks=['012345','12','01643','01623','5612','05623','56423','012','0123456','01256'];
   const namespace='http://www.w3.org/2000/svg';
-  function paint(el,char){
+  const distances=new Set(['nextkm','customkm','endkm']);
+  const separators={
+    '.':['0 0 8 60',['M1 53h6v6H1Z']],
+    ':':['0 0 8 60',['M1 14h6v6H1ZM1 40h6v6H1Z']],
+    '/':['0 0 17 60',['M0 59 12 1H16L4 59Z']]
+  };
+  const fullDigit=['0 0 32 60',p];
+  // Crop the normal 1 to its two right-hand bars, keeping their original scale.
+  const halfDigit=['25 0 7 60',p.slice(1,3)];
+  function glyph(c,oneOnly){
+    const svg=document.createElementNS(namespace,'svg'),sep=separators[c];
+    const [box,paths]=sep||(oneOnly?halfDigit:fullDigit);
+    svg.setAttribute('viewBox',box);svg.setAttribute('aria-hidden','true');
+    for(const d of paths){
+      const path=document.createElementNS(namespace,'path');
+      path.setAttribute('d',d);
+      if(sep)path.classList.add('lit');
+      svg.append(path);
+    }
+    return svg;
+  }
+  function paint(el,char,oneOnly){
+    if(oneOnly){
+      for(const bar of el.children)bar.classList.toggle('lit',char==='1');
+      return;
+    }
     const marks=masks[char]||(char==='-'?'6':'');
     for(let i=0;i<el.children.length;i++)el.children[i].classList.toggle('lit',marks.includes(String(i)));
   }
   function digital(id,str){
-    const el=$(id),prev=el.dataset.value||'';if(prev===str)return;
+    const el=$(id);
+    let prev=el.dataset.value||'';
+    if(prev===str)return;
     el.dataset.value=str;el.setAttribute('aria-label',str.trim());
-    const resized=el.childElementCount!==str.length;
-    if(resized){
-      el.replaceChildren();
-      for(const c of str){
-        const svg=document.createElementNS(namespace,'svg'),sep='.:/'.includes(c);
-        svg.setAttribute('viewBox','0 0 '+(sep?(c==='/'?17:8):32)+' 60');svg.setAttribute('aria-hidden','true');
-        const paths=sep?[c==='.'?'M1 53h6v6H1Z':c===':'?'M1 14h6v6H1ZM1 40h6v6H1Z':'M0 59 12 1H16L4 59Z']:p;
-        for(const d of paths){const path=document.createElementNS(namespace,'path');path.setAttribute('d',d);if(sep)path.setAttribute('class','lit');svg.append(path)}
-        el.append(svg);
-      }
+    let oneOnly=false,layoutChanged=false;
+    if(distances.has(id)){
+      // Reserve a half digit even while unlit. Imported routes can exceed 1,999.99 km.
+      str=str.padStart(7,' ');
+      prev=prev.padStart(7,' ');
+      oneOnly=str.length===7&&(str[0]===' '||str[0]==='1');
+      const wide=!oneOnly;
+      layoutChanged=el.classList.contains('long')!==wide;
+      if(layoutChanged)el.classList.toggle('long',wide);
     }
-    for(let i=0;i<str.length;i++)if((resized||prev[i]!==str[i])&&!'.:/'.includes(str[i]))paint(el.children[i],str[i]);
+    const resized=layoutChanged||el.childElementCount!==str.length;
+    if(resized){
+      el.replaceChildren(...Array.from(str,(c,i)=>glyph(c,oneOnly&&i===0)));
+    }
+    for(let i=0;i<str.length;i++){
+      if((resized||prev[i]!==str[i])&&!separators[str[i]])paint(el.children[i],str[i],oneOnly&&i===0);
+    }
   }
   function tick(){
     const iso=new Date(Date.now()+32400000).toISOString();

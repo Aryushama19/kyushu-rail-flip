@@ -165,7 +165,6 @@ function draw(){
   digital('nextkm',journey.through&&next>=stops.length?'---.--':dist(stops[next]));
   const external=typeof target==='object';
   const custom=external&&!unknown?StationPicker.distance(nav.pointAt(current),target).toFixed(2).padStart(6,' '):dist(target);
-  $('customkm').classList.toggle('long',custom.length>6);
   digital('customkm',custom);digital('endkm',dist(end(stops),extraKm));
   digital('kmh',unknown||!Number.isFinite(speed)?'---.-':Math.abs(speed).toFixed(1).padStart(5,' '));
   if(!external&&target<stops[a.next]&&nav.km[target]<current-.095&&!unknown){

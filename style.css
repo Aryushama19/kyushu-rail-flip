@@ -239,7 +239,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 #deckBtn{font-size:clamp(11px,1.48cqw,16px);font-weight:500;color:#ccced0;padding:.55em 0 .55em 1em}
 #deckBtn:hover{color:var(--gold)}
 #station{cursor:pointer}
-#customkm.long{height:4.25cqw;gap:.3cqw}
+.distances .digits.long{height:4.25cqw;gap:.3cqw}
 .deckView{container-type:inline-size;background:#171a1c;padding:12px;margin-bottom:1em}
 #sampleFlap{height:34cqw;--size:20.6cqw;--subsize:4cqw;--tracking:.09em}
 #sampleFlap .face small{margin-top:1.5cqw}
@@ -250,7 +250,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .scopeTabs button{flex:1}
 .scopeTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1610}
 @media(max-width:600px){
-  #customkm.long{height:5.1cqw}
+  .distances .digits.long{height:5.1cqw}
   .deckNav{gap:.35em;font-size:13px}
   .deckNav button{padding-inline:.46em}
   .picker button small{font-size:.8em}
