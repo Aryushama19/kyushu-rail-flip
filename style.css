@@ -76,21 +76,24 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 #target{min-width:9.4cqw;width:var(--targetWidth);height:100%;--size:2.55cqw;--text:var(--gold)}
 #pick svg{color:var(--gold);width:2.6cqw;padding:.3cqw;margin:0 .1cqw}
 #pick:hover{outline:1px solid var(--gold)}
-.well{justify-content:center;background:#0c0e11;border:1px solid #08090a;border-radius:0;height:7.35cqw;gap:.9cqw}
-.well>span{font:500 1.94cqw/1 Arial,sans-serif;color:#c9b998;align-self:flex-end;margin-bottom:1.2cqw}
-.digits{display:flex;height:4.95cqw;gap:.41cqw;filter:drop-shadow(0 0 5px #ff9c1c26);--active:#ffb64f;--off:#251e17}
-.digits svg{height:100%;width:auto;stroke:none;fill:var(--off)}
-.digits .lit{fill:var(--active)}
+/* The numbers and units share a cell size within each instrument. */
+.well{justify-content:center;background:#0c0e11;border:1px solid #08090a;border-radius:0;height:7.35cqw;gap:.65cqw;--cell:3.34cqw;--lamp:4.95cqw}
+.digits,.unit{display:flex;min-width:0;height:var(--lamp);--active:#ffb64f;--off:#251e17}
+.meter .well,.velocity .well{padding-inline:.7cqw}
+.digits{filter:drop-shadow(0 0 5px #ff9c1c26)}
+.unit{--active:#c9b998;--off:#211f1c}
+svg.segment,svg.colon{height:100%;width:var(--cell);min-width:0;flex-shrink:1;stroke:none;fill:var(--off)}
+svg.colon{width:calc(var(--cell) * .32)}
+.digits .lit,.unit .lit{fill:var(--active)}
 .console{display:grid;grid-template-columns:2.15fr 1fr;gap:2.2cqw;margin-top:2cqw}
 .console-group{gap:1.15cqw;min-width:0}
 .console-title{font-weight:600;font-size:1.48cqw;gap:.45em;white-space:nowrap}
-.console .well{flex:1;height:6.1cqw;gap:.4cqw}
-.clock .digits{--active:#ffe0a1;--off:#26221c;gap:.27cqw}
-#date{height:2.56cqw;margin-right:1.23cqw}
-#time{height:3.8cqw;gap:.34cqw}
-#msec{height:2.56cqw;margin-top:1.24cqw}
-#kmh{height:3.8cqw}
-.velocity .well>span{font-size:1.54cqw;margin:0 0 1.15cqw .35cqw}
+.console .well{flex:1;height:6.1cqw;--lamp:3.8cqw;--cell:2.59cqw}
+.clock.well{gap:.15cqw}
+.clock .digits{--active:#ffe0a1;--off:#26221c}
+#date,#msec{--lamp:2.56cqw;--cell:1.78cqw}
+#date{margin-right:1.23cqw}
+#msec{margin-top:1.24cqw}
 .toolbar{margin:1.9cqw 0 0;color:#c5c8c9;font-size:clamp(12px,1.32cqw,16px)}
 .mode{gap:.73em;letter-spacing:.065em;color:var(--gold);font-weight:600}
 .mode i{border-radius:0;width:.56em;height:.56em;background:currentColor;box-shadow:0 0 4px currentColor}
@@ -183,14 +186,13 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .distances{gap:1.65cqw}.meterhead{height:7.9cqw;font-size:3.1cqw;gap:.34em;letter-spacing:.02em;margin-bottom:1.5cqw}
 #target{min-width:13cqw;width:min(18cqw,calc(var(--targetWidth)*1.5));--size:4.45cqw}
 #pick svg{width:3.8cqw}
-.well{height:12.2cqw;gap:.75cqw}.digits{height:5.92cqw;gap:.32cqw}.well>span{font-size:2.75cqw;margin-bottom:3.1cqw}
+.well{height:12.2cqw;--lamp:5.72cqw}
 .console{margin-top:3.4cqw;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.65cqw}
 .console-group{display:block}.console-title{font-size:3cqw;justify-content:center;margin-bottom:1.55cqw;letter-spacing:.08em}
-.console .well{height:14.8cqw;gap:.42cqw}
-.clock.well{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;gap:1.35cqw .6cqw}
-#date{grid-column:1/-1;justify-content:center;height:3.5cqw;gap:.44cqw;margin:0}
-#time,#kmh{height:6.15cqw;gap:.58cqw}#msec{height:4.05cqw;margin-top:2.1cqw}
-.velocity .well>span{font-size:2.62cqw;margin-bottom:4.25cqw}
+.console .well{height:14.8cqw;--cell:3.4cqw;--lamp:5.88cqw}
+.clock.well{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;gap:1.35cqw .25cqw}
+#date{grid-column:1/-1;justify-content:center;--lamp:3.8cqw;--cell:2.81cqw;margin:0}
+#time{--cell:4.34cqw;--lamp:6.15cqw}#msec{--cell:2.85cqw;--lamp:4.05cqw;margin-top:2.1cqw}
 .toolbar{font-size:3.1cqw;margin:3.8cqw .2cqw 0;gap:1cqw}
 .mode{gap:.6em;white-space:nowrap;letter-spacing:.01em}
 #player{margin-left:2cqw;padding-left:1cqw}
@@ -207,7 +209,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .case-inner{padding-block:5.1cqw 5.8cqw}
 .linebar{margin-bottom:3cqw}
 .trainrow{height:11.4cqw}.stoprow{height:11.5cqw}
-.meterhead{height:8.7cqw}.well{height:13.7cqw}.well>span{margin-bottom:3.9cqw}
+.meterhead{height:8.7cqw}.well{height:13.7cqw}
 }
 @media(orientation:portrait) and (max-width:760px) and (min-aspect-ratio:3/5){
   .app{max-width:min(570px,60svh)}
@@ -239,7 +241,6 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 #deckBtn{font-size:clamp(11px,1.48cqw,16px);font-weight:500;color:#ccced0;padding:.55em 0 .55em 1em}
 #deckBtn:hover{color:var(--gold)}
 #station{cursor:pointer}
-.distances .digits.long{height:4.25cqw;gap:.3cqw}
 .deckView{container-type:inline-size;background:#171a1c;padding:12px;margin-bottom:1em}
 #sampleFlap{height:34cqw;--size:20.6cqw;--subsize:4cqw;--tracking:.09em}
 #sampleFlap .face small{margin-top:1.5cqw}
@@ -250,7 +251,6 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .scopeTabs button{flex:1}
 .scopeTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1610}
 @media(max-width:600px){
-  .distances .digits.long{height:5.1cqw}
   .deckNav{gap:.35em;font-size:13px}
   .deckNav button{padding-inline:.46em}
   .picker button small{font-size:.8em}

@@ -138,65 +138,105 @@ window.Board=(()=>{
     }
     step();
   }
-  const p=['M4 1H28L24 5H8Z','M29 2 31 4V26L28 29 26 27V7Z','M28 31 31 34V56L29 58 26 53V33Z','M4 59 8 55H24L28 59Z','M1 34 4 31 6 33V53L3 58 1 56Z','M1 4 3 2 6 7V27L4 29 1 26Z','M5 30 8 28H24L27 30 24 32H8Z'];
-  // Open-ended 6 and 9 omit the top (0) and bottom (3) segments respectively.
-  const masks=['012345','12','01643','01623','5612','05623','56423','012','0123456','01256'];
-  const namespace='http://www.w3.org/2000/svg';
-  const distances=new Set(['nextkm','customkm','endkm']);
-  const separators={
-    '.':['0 0 8 60',['M1 53h6v6H1Z']],
-    ':':['0 0 8 60',['M1 14h6v6H1ZM1 40h6v6H1Z']],
-    '/':['0 0 17 60',['M0 59 12 1H16L4 59Z']]
+  // The meters and their units use the same 16 segments and a separate point.
+  // A B = top, C D = right, E F = bottom, G H = left, I J = waist.
+  // K L M radiate from the centre towards the top, N O P towards the bottom.
+  const bars={
+    A:'M4 1H16.3L17.6 2.4V5L16.3 6.4H8.3Z',
+    B:'M18.4 2.4L19.7 1H32L27.7 6.4H19.7L18.4 5Z',
+    C:'M33.1 2L35 4V28L32.2 31 29.5 28.3V7Z',
+    D:'M32.2 33L35 36V60L33.1 62 29.5 57V35.7Z',
+    E:'M18.4 59L19.7 57.6H27.7L32 63H19.7L18.4 61.6Z',
+    F:'M4 63L8.3 57.6H16.3L17.6 59V61.6L16.3 63Z',
+    G:'M1 36L3.8 33 6.5 35.7V57L2.9 62 1 60Z',
+    H:'M1 4L2.9 2 6.5 7V28.3L3.8 31 1 28Z',
+    I:'M4.9 32L7.7 29.3H13.2L17.1 32 13.2 34.7H7.7Z',
+    J:'M18.9 32L22.8 29.3H28.3L31.1 32 28.3 34.7H22.8Z',
+    K:'M7.4 7.4H10.6L15.4 18.5 17.4 31 11.6 26.8 7.4 14.4Z',
+    L:'M15.6 8.7L18 6.8 20.4 8.7V16.4L18 28.9 15.6 16.4Z',
+    M:'M25.4 7.4H28.6V14.4L24.4 26.8 18.6 31 20.6 18.5Z',
+    N:'M18.6 33L24.4 37.2 28.6 49.6V56.6H25.4L20.6 45.5Z',
+    O:'M15.6 47.6L18 35.1 20.4 47.6V55.3L18 57.2 15.6 55.3Z',
+    P:'M7.4 49.6L11.6 37.2 17.4 33 15.4 45.5 10.6 56.6H7.4Z'
   };
-  const fullDigit=['0 0 32 60',p];
-  // Crop the normal 1 to its two right-hand bars, keeping their original scale.
-  const halfDigit=['25 0 7 60',p.slice(1,3)];
-  function glyph(c,oneOnly){
-    const svg=document.createElementNS(namespace,'svg'),sep=separators[c];
-    const [box,paths]=sep||(oneOnly?halfDigit:fullDigit);
-    svg.setAttribute('viewBox',box);svg.setAttribute('aria-hidden','true');
-    for(const d of paths){
-      const path=document.createElementNS(namespace,'path');
-      path.setAttribute('d',d);
-      if(sep)path.classList.add('lit');
-      svg.append(path);
+  const masks={
+    0:'ABCDEFGHMP',1:'CDM',2:'ABCEFGIJ',3:'ABCDEFIJ',4:'CDHIJ',
+    5:'ABDEFHIJ',6:'DEFGHIJ',7:'ABMP',8:'ABCDEFGHIJ',9:'ABCDHIJ',
+    A:'ABCDGHIJ',B:'ABCDEFJLO',C:'ABEFGH',D:'ABCDEFLO',E:'ABEFGHIJ',
+    F:'ABGHIJ',G:'ABDEFGHJ',H:'CDGHIJ',I:'ABEFLO',J:'CDEFG',
+    K:'GHIMN',L:'EFGH',M:'CDGHKM',N:'CDGHKN',O:'ABCDEFGH',
+    P:'ABCGHIJ',Q:'ABCDEFGHN',R:'ABCGHIJN',S:'ABDEFHIJ',T:'ABLO',
+    U:'CDEFGH',V:'GHMP',W:'CDGHNP',X:'KMNP',Y:'KMO',Z:'ABEFMP',
+    '-':'IJ','/':'MP',' ':''
+  };
+  const svgNode=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
+  function path(d){
+    const p=svgNode('path');
+    p.setAttribute('d',d);
+    return p;
+  }
+  function svgBox(name,width){
+    const svg=svgNode('svg');
+    svg.classList.add(name);
+    svg.setAttribute('viewBox','0 0 '+width+' 64');
+    svg.setAttribute('preserveAspectRatio','none');
+    return svg;
+  }
+
+  // The point belongs to the cell. A colon is a pair of fixed separator lamps.
+  const keys=Object.keys(bars);
+  function cell(c){
+    const colon=c===':',svg=svgBox(colon?'colon':'segment',colon?14:44);
+    svg.setAttribute('aria-hidden','true');
+    if(colon){
+      const dots=path('M3 15h7v7H3ZM3 42h7v7H3Z');
+      dots.classList.add('lit');svg.append(dots);
+    }else{
+      const dot=svgNode('circle');
+      dot.classList.add('dot');
+      dot.setAttribute('cx',39.5);dot.setAttribute('cy',59.5);dot.setAttribute('r',3.9);
+      svg.append(...keys.map(k=>path(bars[k])),dot);
     }
     return svg;
   }
-  function paint(el,char,oneOnly){
-    if(oneOnly){
-      for(const bar of el.children)bar.classList.toggle('lit',char==='1');
-      return;
+  function paint(el,text){
+    let slot=0;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(c==='.')continue;
+      let svg=el.children[slot++];
+      if(!svg||svg.classList.contains('colon')!==(c===':')){
+        const replacement=cell(c);
+        if(svg)svg.replaceWith(replacement);
+        else el.append(replacement);
+        svg=replacement;
+      }
+      if(c===':')continue;
+      if(svg.dataset.char!==c){
+        svg.dataset.char=c;
+        const mask=masks[c.toUpperCase()]||'';
+        for(let j=0;j<keys.length;j++)svg.children[j].classList.toggle('lit',mask.includes(keys[j]));
+      }
+      svg.lastElementChild.classList.toggle('lit',text[i+1]==='.');
     }
-    const marks=masks[char]||(char==='-'?'6':'');
-    for(let i=0;i<el.children.length;i++)el.children[i].classList.toggle('lit',marks.includes(String(i)));
+    while(el.childElementCount>slot)el.lastElementChild.remove();
   }
+  const distances=new Set(['nextkm','customkm','endkm']);
   function digital(id,str){
     const el=$(id);
-    let prev=el.dataset.value||'';
-    if(prev===str)return;
-    el.dataset.value=str;el.setAttribute('aria-label',str.trim());
-    let oneOnly=false,layoutChanged=false;
-    if(distances.has(id)){
-      // Reserve a half digit even while unlit. Imported routes can exceed 1,999.99 km.
-      str=str.padStart(7,' ');
-      prev=prev.padStart(7,' ');
-      oneOnly=str.length===7&&(str[0]===' '||str[0]==='1');
-      const wide=!oneOnly;
-      layoutChanged=el.classList.contains('long')!==wide;
-      if(layoutChanged)el.classList.toggle('long',wide);
-    }
-    const resized=layoutChanged||el.childElementCount!==str.length;
-    if(resized){
-      el.replaceChildren(...Array.from(str,(c,i)=>glyph(c,oneOnly&&i===0)));
-    }
-    for(let i=0;i<str.length;i++){
-      if((resized||prev[i]!==str[i])&&!separators[str[i]])paint(el.children[i],str[i],oneOnly&&i===0);
-    }
+    if(el.dataset.value===str)return;
+    el.dataset.value=str;
+    el.setAttribute('aria-label',str.trim());
+    // Four full integer positions stay in place even when the leading ones are dark.
+    if(distances.has(id))str=str.padStart(7,' ');
+    paint(el,str);
   }
+  for(const unit of document.querySelectorAll('.well .unit'))paint(unit,unit.getAttribute('aria-label'));
   function tick(){
     const iso=new Date(Date.now()+32400000).toISOString();
-    digital('date',iso.slice(0,10).replaceAll('-','/'));digital('time',iso.slice(11,19));digital('msec',iso.slice(19,23));
+    digital('date',iso.slice(0,10).replaceAll('-','/'));
+    digital('time',iso.slice(11,20));
+    digital('msec',iso.slice(20,23));
     requestAnimationFrame(tick);
   }
   tick();

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101214">
-<meta name="description" content="九州の鉄道で、次の停車駅と距離、速度をフリップと7セグで表示する乗車案内です。">
+<meta name="description" content="九州の鉄道で、次の停車駅と距離、速度をフリップと16セグで表示する乗車案内です。">
 <title>九州乗車案内 | KYUSHU RAIL GUIDE</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -68,15 +68,15 @@
 <div class="distances">
 <div class="meter">
 <div class="meterhead"><span id="next-label">次の駅まで</span></div>
-<div class="well"><div class="digits" id="nextkm"></div><span>km</span></div>
+<div class="well"><div class="digits" id="nextkm"></div><span class="unit" role="img" aria-label="km"></span></div>
 </div>
 <div class="meter">
 <div class="meterhead"><button id="pick" title="距離を表示する駅を選択"><span id="target" class="flap"></span><svg><use href="#down"/></svg></button><span id="targetSuffix">まで</span></div>
-<div class="well"><div class="digits" id="customkm"></div><span>km</span></div>
+<div class="well"><div class="digits" id="customkm"></div><span class="unit" role="img" aria-label="km"></span></div>
 </div>
 <div class="meter">
 <div class="meterhead">終点まで</div>
-<div class="well"><div class="digits" id="endkm"></div><span>km</span></div>
+<div class="well"><div class="digits" id="endkm"></div><span class="unit" role="img" aria-label="km"></span></div>
 </div>
 </div>
 <div class="console">
@@ -86,7 +86,7 @@
 </div>
 <div class="velocity console-group">
 <div class="console-title"><span>速度</span></div>
-<div class="well"><div class="digits" id="kmh"></div><span>km/h</span></div>
+<div class="well"><div class="digits" id="kmh"></div><span class="unit" role="img" aria-label="km/h"></span></div>
 </div>
 <div class="transferViewport">
   <aside id="transferPanel" aria-label="乗換案内" aria-hidden="true" inert>
