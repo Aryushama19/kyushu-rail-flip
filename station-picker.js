@@ -77,6 +77,10 @@
     find();show(current.kana);
   }
   function pick({route,point,km,nav,stops,target,known,choose}){
+    function distanceLabel(kilometres,precision){
+      const {value,unit}=Board.formatDistance(kilometres,precision);
+      return '　'+value+' '+unit;
+    }
     let anywhere=typeof target==='object';
     window.present('距離を表示する駅',
       '<div class="scopeTabs"><button id="along">乗車区間</button><button id="allStations">全国の駅</button></div>'+
@@ -92,7 +96,7 @@
       if(!anywhere){
         route.stations.forEach(([n,,,y],i)=>{
           if(known&&km>nav.km[i]+.095||!kana(n+' '+(y||'')).includes(q))return;
-          box.append(item(n,(stops.includes(i)?'停車':'通過')+(known?'　'+Math.max(0,nav.km[i]-km).toFixed(2)+' km':''),()=>choose(i),i===target));
+          box.append(item(n,(stops.includes(i)?'停車':'通過')+(known?distanceLabel(nav.km[i]-km):''),()=>choose(i),i===target));
         });
         if(!box.children.length){
           const b=item('全国の駅から検索','乗車区間に該当する駅がありません',()=>switchTo(true));
@@ -101,7 +105,7 @@
       }else{
         const results=matches(q);
         for(const s of results.slice(0,visible)){
-          const label=s.pref+'・'+s.line+(known?'　'+distance(point,s).toFixed(1)+' km':'');
+          const label=s.pref+'・'+s.line+(known?distanceLabel(distance(point,s),1):'');
           box.append(item(s.name,label,()=>choose(s),s===target));
         }
         more.hidden=results.length<=visible;

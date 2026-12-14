@@ -51,9 +51,9 @@ test('遅れて届いた測位で残距離が逆戻りせず、受信が途切�
 test('次の停車駅を予測で越えず、停車中・速度不明時は先へ進めない', () => {
   const m = meterMotion();
   m.update({km: .95, speed: 216}, 1, 0);
-  near(m.sample(1500).km, .99);
-  m.update({km: .998, speed: 20}, 1, 1500);
-  near(m.sample(2900).km, .998);
+  near(m.sample(1500).km, .999, .00001);
+  m.update({km: .9994, speed: 20}, 1, 1500);
+  near(m.sample(2900).km, .9994, .00001);
   m.update({km: 1, speed: 0}, 1, 2900);
   assert.deepEqual(m.sample(2900), {km: 1, speed: 0, active: false});
   near(m.sample(6000).km, 1);

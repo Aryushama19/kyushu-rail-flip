@@ -83,6 +83,25 @@ const {chromium}=require('playwright');
       assert.deepEqual(rows.date.digits[7],rows.kmh.letters[2]);
       assert.deepEqual(rows.time.digits,[one,seven,zero,seven,zero,one]);
       assert.deepEqual(rows.msec.digits,[six,nine,zero]);
+      const changes=await page.evaluate(()=>[...document.querySelectorAll('.distances .digits')].map(el=>{
+        const unit=el.nextElementSibling;
+        const cells=[...el.children,...unit.children];
+        const positions=cells.map(s=>s.getBoundingClientRect().left);
+        return [1,.99999,.999,.998,.052,.001,0,-.01,null,1.23].map(km=>{
+          Board.distanceMeter(el.id,km);
+          const current=[...el.children,...unit.children];
+          return [el.getAttribute('aria-label'),unit.getAttribute('aria-label'),
+            current.map(s=>s.dataset.char).join(''),el.querySelectorAll('.dot.lit').length,
+            current.length===8&&current.every((s,i)=>s===cells[i]&&s.getBoundingClientRect().left===positions[i])];
+        });
+      }));
+      for(const changesForMeter of changes){
+        assert.deepEqual(changesForMeter,[
+          ['1.00','km','   100km',1,true],
+          ...['999','999','998','52','1','0','0'].map(n=>[n,'m',n.padStart(6)+' m',0,true]),
+          ['---.--','km',' -----km',1,true],['1.23','km','   123km',1,true]
+        ]);
+      }
     }
     assert.deepEqual(errors,[]);
     console.log('16セグの字形、距離計の4桁、等幅の単位、時計、ドットの位置と色を確認しました。');

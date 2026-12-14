@@ -41,7 +41,7 @@
       const blend = continuous ? clamp(gap * .9, 100, 900) : 0;
       // Keep at least one displayed distance step before the next call,
       // unless a real fix has already placed the train closer.
-      const limit = Math.max(km, stopKm - .01);
+      const limit = Math.max(km, stopKm - .001);
       leg = {km, speed, start: now, from, blend, horizon, limit};
     }
     return {update, sample, reset() { leg = null; }};

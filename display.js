@@ -241,13 +241,30 @@ window.Board=(()=>{
     while(el.childElementCount>slot)el.lastElementChild.remove();
   }
   const distances=new Set(['nextkm','customkm','endkm']);
-  function digital(id,str){
+  function formatDistance(km,precision=2){
+    if(!Number.isFinite(km))return {value:'---.--',unit:'km'};
+    // Decide before rounding so the last metres never read 1.00 KM or 1000 M.
+    if(km<1)return {value:String(Math.min(999,Math.round(Math.max(0,km)*1000))),unit:'m'};
+    return {value:km.toFixed(precision),unit:'km'};
+  }
+  function distanceMeter(id,km){
+    const {value,unit}=formatDistance(km);
+    digital(id,value,unit);
+  }
+  function digital(id,str,unit='km'){
     const el=$(id);
     if(el.dataset.value===str)return;
     el.dataset.value=str;
     el.setAttribute('aria-label',str.trim());
-    // Four full integer positions stay in place even when the leading ones are dark.
-    if(distances.has(id))str=str.padStart(7,' ');
+    if(distances.has(id)){
+      // Keep all six numeric cells and both unit cells in the same positions.
+      str=str.padStart(unit==='m'?6:7,' ');
+      const label=el.nextElementSibling;
+      if(label.getAttribute('aria-label')!==unit){
+        label.setAttribute('aria-label',unit);
+        paint(label,unit.padStart(2,' '));
+      }
+    }
     paint(el,str);
   }
   for(const unit of document.querySelectorAll('.well .unit'))paint(unit,unit.getAttribute('aria-label'));
@@ -259,5 +276,5 @@ window.Board=(()=>{
     requestAnimationFrame(tick);
   }
   tick();
-  return {change,digital,decks,enableSound,stations,addStation,reading};
+  return {change,digital,formatDistance,distanceMeter,decks,enableSound,stations,addStation,reading};
 })();

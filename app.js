@@ -1,10 +1,10 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), $q=s=>document.querySelector(s);
-const {change,digital,decks}=Board;
+const {change,digital,distanceMeter,decks}=Board;
 const transfers=Transfers.create();
 const motion=RailNav.meterMotion();
-let movingMeters=null;
+let movingMeters=null,meterKm=0;
 const modal=$('modal'), body=$('body'), geo=$('geo');
 const setIcon=(b,n)=>b.querySelector('use').setAttribute('href','#'+n);
 const title=(b,t)=>{b.title=t;b.setAttribute('aria-label',t)};
@@ -182,12 +182,12 @@ function drawMeters(a,unknown,now=performance.now()){
   const reading=mode==='gps'&&!unknown?motion.sample(now):{km,speed};
   movingMeters=reading.active?a:null;
   const next=a.at?a.next+1:a.next;
-  const current=a.at?nav.km[stops[a.next]]:reading.km;
-  const dist=(i,extra=0)=>unknown?'---.--':Math.max(0,(nav.km[i]??current)-current+extra).toFixed(2).padStart(6,' ');
-  digital('nextkm',journey.through&&next>=stops.length?'---.--':dist(stops[next]));
+  meterKm=a.at?nav.km[stops[a.next]]:reading.km;
+  const dist=(i,extra=0)=>unknown?null:(nav.km[i]??meterKm)-meterKm+extra;
+  distanceMeter('nextkm',journey.through&&next>=stops.length?null:dist(stops[next]));
   const external=typeof target==='object';
-  const custom=external&&!unknown?StationPicker.distance(nav.pointAt(current),target).toFixed(2).padStart(6,' '):dist(target);
-  digital('customkm',custom);digital('endkm',dist(end(stops),extraKm));
+  const custom=external&&!unknown?StationPicker.distance(nav.pointAt(meterKm),target):dist(target);
+  distanceMeter('customkm',custom);distanceMeter('endkm',dist(end(stops),extraKm));
   digital('kmh',unknown||!Number.isFinite(reading.speed)?'---.-':Math.abs(reading.speed).toFixed(1).padStart(5,' '));
 }
 function arrive(i){
@@ -273,7 +273,7 @@ geo.onclick=()=>{
 };
 $('deckBtn').onclick=$('station').onclick=()=>StationPicker.inspect();
 $('station').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();StationPicker.inspect()}};
-$('pick').onclick=()=>StationPicker.pick({route,nav,km,stops,target,point:nav.pointAt(km),
+$('pick').onclick=()=>StationPicker.pick({route,nav,km:meterKm,stops,target,point:nav.pointAt(meterKm),
   known:mode==='demo'||(lastFix&&!badGPS),
   choose:value=>{target=value;updateTarget();draw();remember();modal.close()}
 });
@@ -497,6 +497,7 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
+  <p>次の駅・選んだ駅・終点までの距離は、それぞれ1 km未満になると1 m単位で表示します。距離はGPSや線路形状に基づく目安です。</p>
   <p>GPSの測位の合間は、速度計と3つの距離計に推定値を表示します。位置の推定は測位から最長1.25秒までです。駅名や乗換案内は受信した位置をもとに切り替えます。</p>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に白い液晶が出ます。上段は乗換路線、下段は乗継候補の発車時刻・列車・行先・待ち時間です。複数のページがあるときは4秒ごとに切り替わります。液晶を押すと手動でページを送れます。「非表示」でその駅の案内を閉じられます。</p>

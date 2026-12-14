@@ -66,18 +66,40 @@ const {chromium}=require('playwright');
     assert.equal(resumed.kmh,'172.8');
     assert.equal(resumed.nextkm,'7.85');
 
+    // The next call can cross the 1 km boundary while the other meters stay in km.
+    await page.evaluate(()=>{
+      const geo=document.getElementById('geo');
+      geo.click();geo.click();send(1.01,20);
+    });
+    const units=()=>page.locator('.meter .unit').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')));
+    assert.equal((await read()).nextkm,'1.01');
+    await page.clock.runFor(1000);
+    assert.deepEqual(await units(),['m','km','km']);
+    const metres=Number((await read()).nextkm);
+    assert.ok(metres===990||metres===991);
+    await page.evaluate(()=>document.getElementById('pick').click());
+    const choice=page.locator('#choices button').filter({hasText:'熊本'}).first();
+    assert.ok((await choice.textContent()).endsWith(metres+' m'));
+    await choice.evaluate(b=>b.click());
+    assert.deepEqual(await units(),['m','m','km']);
+    await page.evaluate(()=>lost());
+    assert.deepEqual(await units(),['km','km','km']);
+
     // Restart very near Kumamoto. Only a new fix can confirm arrival.
     await page.evaluate(()=>{
       const geo=document.getElementById('geo');
       geo.click();geo.click();send(.01,15);
     });
     await page.clock.runFor(1200);
+    assert.equal((await read()).nextkm,'1');
     assert.equal((await read()).station,'熊本');
     assert.equal((await read()).phase,'まもなく');
     await page.evaluate(()=>send(0,0));
     await page.clock.runFor(1100);
     const stopped=await read();
     assert.equal(stopped.phase,'ただいま');
+    assert.equal(stopped.customkm,'0');
+    assert.deepEqual(await units(),['km','m','km']);
     assert.equal(stopped.kmh,'0.0');
     await page.clock.runFor(2000);
     assert.deepEqual(await read(),stopped);
