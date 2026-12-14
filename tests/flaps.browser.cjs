@@ -28,7 +28,11 @@ const {chromium}=require('playwright');
             const {x,y,width,height}=e.getBoundingClientRect();
             return [x,y,width,height];
           });
-          const labels=leaves.map(e=>e.querySelector('.face span').textContent);
+          const labels=leaves.map(e=>{
+            const label=e.querySelector('.face span');
+            const digits=Array.from(label.querySelectorAll('.segment'),s=>s.dataset.char).join('');
+            return digits+label.textContent;
+          });
           const color=getComputedStyle($('kind').querySelector('.half')).backgroundColor;
           const overflow=[];
           for(const el of document.querySelectorAll('.app .flap')){
@@ -50,8 +54,47 @@ const {chromium}=require('playwright');
         assert.deepEqual(overflow,[]);
       }
       assert.equal(new Set(states.map(s=>s.color)).size,5);
+      const numbers=await page.evaluate(()=>{
+        const el=document.getElementById('number'),first=el.querySelector('.segment');
+        return ['7','24','401','１２３','1001','12345',''].map(n=>{
+          Board.change('number',n?n+'号':'');
+          const box=el.getBoundingClientRect();
+          const faces=[...el.querySelectorAll('.face')].map(f=>{
+            const cells=[...f.querySelectorAll('.segment')];
+            const chars=cells.map(s=>s.dataset.char).join('');
+            const fits=cells.every(s=>{
+              const r=s.getBoundingClientRect();
+              return r.width>0&&r.left>=box.left&&r.right<=box.right&&
+                s.querySelectorAll('path').length===16&&!s.querySelector('.dot.lit')&&
+                Boolean(s.querySelector('path.lit'))===(s.dataset.char!==' ');
+            });
+            return {chars,suffix:f.textContent,fits};
+          });
+          return {n,faces,same:first===el.querySelector('.segment'),label:el.getAttribute('aria-label')};
+        });
+      });
+      for(const {n,faces,same,label} of numbers){
+        const expected={chars:n?n.normalize('NFKC').padStart(3):'',suffix:n?'号':'',fits:true};
+        assert.deepEqual(faces,[expected,expected]);
+        assert.equal(label,n?n+'号':'空欄');
+        if(n)assert.ok(same);
+      }
     }
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const turn=value=>page.evaluate(v=>{
+      Board.change('number',v);
+      return document.querySelectorAll('#number .turn').length;
+    },value);
+    const settled=()=>page.waitForFunction(()=>!document.querySelector('#number .turn'));
+    assert.equal(await turn('401号'),2); // upper and lower halves of one turn
+    await settled();
+    assert.equal(await turn('2号'),0);
+    assert.equal(await turn(''),2);
+    await settled();
+    assert.equal(await page.locator('#number svg').count(),0);
+    assert.equal(await page.locator('#number').textContent(),'');
+    assert.deepEqual(await page.evaluate(()=>Board.decks.number),['','号']);
     assert.deepEqual(errors,[]);
-    console.log('列車種別5種の色、空欄の札、列幅と文字の収まりを確認しました。');
+    console.log('列車種別5種の色、号数の2枚の札と16セグ、列幅と文字の収まりを確認しました。');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -58,6 +58,10 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 #kind .face{text-shadow:none}
 #service,#dest{--size:4.17cqw}
 #number{--size:3.75cqw;--tracking:.01em;font-family:Arial,"Noto Sans CJK JP",sans-serif;font-variant-numeric:tabular-nums}
+#number .numberPlate{display:flex;align-items:center;line-height:1;letter-spacing:0;padding:0}
+#number .trainDigits{display:flex;width:2.22em;height:1.08em;--cell:.74em;--off:#26292c}
+#number .trainDigits .lit{fill:currentColor;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}
+#number .leaf:after{background:#04050770}
 .hero{grid-template-columns:21.5cqw 1fr 11.2cqw;height:16cqw;margin:1.4cqw 0}
 #phase{--size:5.55cqw;--text:var(--gold);--subsize:1.57cqw}
 #station{--size:10cqw;--subsize:1.94cqw;--tracking:.1em}

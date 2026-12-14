@@ -5,7 +5,8 @@ window.Board=(()=>{
   window.Routes.forEach(r=>r.stations.forEach(([s,,,y])=>{if(!stations.has(s))stations.set(s,y)}));
   for(const [name,kana] of window.ExtraStations)if(!stations.has(name))stations.set(name,kana);
   const names=['','さくら','つばめ','みずほ','かもめ','のぞみ','ひかり','こだま','ソニック','にちりん','にちりんシーガイア','ひゅうが','きりしま','リレーかもめ','みどり','ハウステンボス','かささぎ','かいおう','ゆふ','ゆふいんの森','あそぼーい！','九州横断特急','あそ','Ａ列車で行こう','あそぼーい！','海幸山幸','指宿のたまて箱','ふたつ星４０４７','３６ぷらす３','かんぱち','いちろく','有明','シーサイドライナー','なのはな','マリンライナー西戸崎','SL人吉','おれんじ食堂','しまてつカフェトレイン'];
-  const stationDeck=['',...stations.keys()], serviceDeck=[...new Set([...names,...window.JRProfiles.map(p=>p.name),"A列車で行こう"])], numbers=['',...Array.from({length:9999},(_,i)=>(i+1)+'号')];
+  const stationDeck=['',...stations.keys()], serviceDeck=[...new Set([...names,...window.JRProfiles.map(p=>p.name),"A列車で行こう"])];
+  const numbers=['','号'];
   const phases={'ただいま':'NOW AT','次は':'NEXT','まもなく':'ARRIVING','次は 終点':'NEXT · LAST','まもなく 終点':'ARRIVING · LAST','測位中':'LOCATING','位置不明':'NO SIGNAL'};
   const decks={sampleFlap:stationDeck,station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
   function addStation(name,kana=''){
@@ -50,7 +51,18 @@ window.Board=(()=>{
   const wrapAt={service:6,dest:7,station:8,sampleFlap:8,stop0:7,stop1:7,stop2:7,target:6,route:15};
   const breaks=new Map([['シーサイドライナー',5],['にちりんシーガイア',4],['ハウステンボス',3],
     ['リレーかもめ',3],['ゆふいんの森',4],['西鉄福岡（天神）',4],['南阿蘇水の生まれる里白水高原',7]]);
+  function numberText(value){
+    return value.normalize('NFKC').replace(/号$/,'').padStart(3,' ');
+  }
   function writeLabel(label,id,value){
+    if(id==='number'&&value){
+      const digits=document.createElement('span');
+      digits.className='trainDigits';
+      paint(digits,numberText(value));
+      label.className='numberPlate';
+      label.append(digits,'号');
+      return;
+    }
     const chars=Array.from(value);
     if(id==='phase'&&value.includes(' ')){
       const cut=value.indexOf(' ')+1;
@@ -108,17 +120,24 @@ window.Board=(()=>{
     if(el.dataset.value===value && el.dataset.kana===kana)return;
     el.dataset.kana=kana;
     if(deck===stationDeck)addStation(value,kana);
-    if(!deck.includes(value))deck.push(value);
+    // There are only two physical number leaves. The digits change in place.
+    const faceOf=v=>deck===numbers&&v?'号':v;
+    if(!deck.includes(faceOf(value)))deck.push(faceOf(value));
     const old=el._shown;
     el.dataset.value=value;el.setAttribute('aria-label',value||'空欄');
+    if(deck===numbers&&old&&value&&!el._cancel){
+      for(const digits of el.querySelectorAll('.trainDigits'))paint(digits,numberText(value));
+      el._shown=value;
+      return;
+    }
     if(el._cancel)el._cancel();
     if(!el.firstChild){const face=create('leaf');face.setAttribute('aria-hidden','true');el.append(face);ro.observe(el)}
     const leaf=el.firstChild;
     const show=v=>{el._shown=v;leaf.replaceChildren(half(id,v,false),half(id,v,true));fit(el)};
-    if(old===undefined||old===value||matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden||!el.clientWidth){show(value);return}
+    if(old===undefined||faceOf(old)===faceOf(value)||matchMedia('(prefers-reduced-motion:reduce)').matches||document.hidden||!el.clientWidth){show(value);return}
     // All station displays use the same cyclic deck. Long changes compress
     // travel time for the passenger view. The inspector can step every leaf.
-    const a=deck.indexOf(old),delta=(deck.indexOf(value)-a+deck.length)%deck.length;
+    const a=deck.indexOf(faceOf(old)),delta=(deck.indexOf(faceOf(value))-a+deck.length)%deck.length;
     const turns=Math.min(deck===stationDeck?14:6,delta);
     const duration=id==='sampleFlap'?100:turns<=2?160:Math.max(65,Math.min(115,980/turns));
     let timeout, i=0,prior=old;
