@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id), $q=s=>document.querySelector(s);
 const {change,digital,distanceMeter,decks}=Board;
 const transfers=Transfers.create();
 const motion=RailNav.meterMotion();
+const gpsTimeout=20000;
 let movingMeters=null,meterKm=0;
 const modal=$('modal'), body=$('body'), geo=$('geo');
 const setIcon=(b,n)=>b.querySelector('use').setAttribute('href','#'+n);
@@ -43,7 +44,7 @@ const profiles={
  'hakata-oita':['特急','ソニック'],'hakata-takeo':['特急','リレーかもめ'],'hakata-htb':['特急','ハウステンボス'],'hakata-hizenkashima':['特急','かささぎ'],'hakata-yufu':['特急','ゆふいんの森'],'sasebo-nagasaki':['快速','シーサイドライナー'],'miyazaki-oita':['特急','にちりん'],'aso':['特急','あそぼーい！']
 };
 let journey,route,stops,nav,km=0,speed=0,target=0,paused=false,dwell=0,watch=null,mode='demo',lastFix=0,badGPS=false,finished=false;
-let token=0,lastFrame=0,extraKm=0,approaching=null;
+let token=0,lastFrame=0,extraKm=0,approaching=null,scheduledStop=null;
 // A timetable boundary is not a terminus. Use the track geometry beyond
 // Meinohama only for remaining distance, without guessing calls or times.
 function throughDistance(j,r){
@@ -150,8 +151,29 @@ function updateMode(){
   const pause=$('pauseBtn');setIcon(pause,paused||finished?'play':'pause');title(pause,finished?'もう一度走行':paused?'再生':'一時停止');
   $('advance').disabled=finished;
 }
-function draw(a=nav.status(km,speed)){
-  const unknown=mode==='gps'&&(!lastFix||badGPS);
+function positionKnown(){
+  return mode==='demo'||!!scheduledStop||!!lastFix&&!badGPS;
+}
+function currentStatus(){
+  return scheduledStop?.state??nav.status(km,speed);
+}
+// Only a GPS fix can confirm arrival. Ignore platform drift and cached
+// pre-departure positions until a fresh fix is received after departure.
+function gpsStatus(fixTime){
+  if(scheduledStop&&fixTime<scheduledStop.time)return scheduledStop.state;
+  scheduledStop=null;
+  const state=nav.status(km,speed);
+  if(!state.at||state.terminal)return state;
+  const departure=journey.schedule?.times?.[state.next]?.[1];
+  if(!Number.isFinite(departure))return state;
+  const {date}=RideMatch.clock(lastFix);
+  if(journey.date&&journey.date!==date)return state;
+  const time=Date.parse(date+'T00:00:00+09:00')+departure*60000;
+  scheduledStop={state,time,due:lastFix>=time};
+  return state;
+}
+function draw(a=currentStatus()){
+  const unknown=!positionKnown();
   // Once announced, keep the same approach through braking.
   if(unknown||a.at||a.next!==approaching)approaching=null;
   if(!unknown&&a.soon)approaching=a.next;
@@ -179,16 +201,18 @@ function draw(a=nav.status(km,speed)){
 }
 // The animated readings never select a stop, route, target or connection.
 function drawMeters(a,unknown,now=performance.now()){
-  const reading=mode==='gps'&&!unknown?motion.sample(now):{km,speed};
+  const reading=mode==='gps'&&!unknown&&!badGPS?motion.sample(now):{km,speed};
   movingMeters=reading.active?a:null;
-  const next=a.at?a.next+1:a.next;
+  // At scheduled departure only the first meter advances. Keep the station
+  // flap and the starting point of all three distances tied to GPS.
   meterKm=a.at?nav.km[stops[a.next]]:reading.km;
   const dist=(i,extra=0)=>unknown?null:(nav.km[i]??meterKm)-meterKm+extra;
-  distanceMeter('nextkm',journey.through&&next>=stops.length?null:dist(stops[next]));
+  const next=a.at&&scheduledStop?.due?a.next+1:a.next;
+  distanceMeter('nextkm',dist(stops[next]));
   const external=typeof target==='object';
   const custom=external&&!unknown?StationPicker.distance(nav.pointAt(meterKm),target):dist(target);
   distanceMeter('customkm',custom);distanceMeter('endkm',dist(end(stops),extraKm));
-  digital('kmh',unknown||!Number.isFinite(reading.speed)?'---.-':Math.abs(reading.speed).toFixed(1).padStart(5,' '));
+  digital('kmh',unknown||badGPS||!Number.isFinite(reading.speed)?'---.-':Math.abs(reading.speed).toFixed(1).padStart(5,' '));
 }
 function arrive(i){
   km=nav.km[stops[i]];speed=0;dwell=4.8;
@@ -215,8 +239,16 @@ function frame(t){
   if(Math.floor(t*30/1000)!==Math.floor(lastFrame*30/1000)){
     const dt=Math.min(.4,(t-lastFrame)/1000);lastFrame=t;
     if(mode==='demo'&&!paused&&!finished&&!modal.open)demo(dt,t);
-    if(mode==='gps'&&!badGPS&&lastFix&&Date.now()-lastFix>20000)gpsWaiting('測位が途切れました。受信が戻ると表示を再開します。');
-    else if(movingMeters)drawMeters(movingMeters,false,t);
+    if(mode==='gps'&&lastFix){
+      const now=Date.now();
+      if(!badGPS&&now-lastFix>gpsTimeout)gpsWaiting('測位が途切れました。受信が戻ると表示を再開します。');
+      if(badGPS&&scheduledStop&&now-scheduledStop.time>gpsTimeout){
+        scheduledStop=null;draw();
+      }else if(scheduledStop&&!scheduledStop.due&&now>=scheduledStop.time){
+        scheduledStop.due=true;
+        drawMeters(scheduledStop.state,false,t);
+      }else if(movingMeters)drawMeters(movingMeters,false,t);
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -232,7 +264,7 @@ $('advance').onclick=()=>{
 };
 function stopGPS(){
   if(watch!==null)navigator.geolocation.clearWatch(watch);
-  motion.reset();movingMeters=null;
+  motion.reset();movingMeters=null;scheduledStop=null;
   watch=null;lastFix=0;badGPS=false;token++;
 }
 function gpsWaiting(message){
@@ -251,8 +283,8 @@ function startGPS(initialFix){
       return;
     }
     km=p.km;speed=p.speed;lastFix=Date.now();badGPS=false;
-    const state=nav.status(km,speed);
     const age=Number.isFinite(position.timestamp)?Math.max(0,lastFix-position.timestamp):0;
+    const state=gpsStatus(lastFix-age);
     motion.update(p,nav.km[stops[state.next]],performance.now(),age);
     showMessage('');draw(state);updateMode();
     geo.title='GPSを停止（測位精度 約'+Math.round(p.accuracy)+'m）';
@@ -274,7 +306,7 @@ geo.onclick=()=>{
 $('deckBtn').onclick=$('station').onclick=()=>StationPicker.inspect();
 $('station').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();StationPicker.inspect()}};
 $('pick').onclick=()=>StationPicker.pick({route,nav,km:meterKm,stops,target,point:nav.pointAt(meterKm),
-  known:mode==='demo'||(lastFix&&!badGPS),
+  known:positionKnown(),
   choose:value=>{target=value;updateTarget();draw();remember();modal.close()}
 });
 const options=(list,val)=>list.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===val?' selected':'')+'>'+esc(v)+'</option>').join('');
@@ -416,8 +448,8 @@ function connectionContext(index){
     remaining:Math.max(0,nav.km[i]-km),speed:lastFix&&!badGPS?speed:null};
 }
 $('onward').onclick=()=>{
-  const state=nav.status(km,speed);
-  const first=mode==='gps'&&(!lastFix||badGPS)?1:Math.max(1,state.next);
+  const state=currentStatus();
+  const first=positionKnown()?Math.max(1,state.next):1;
   Onward.open(stops.slice(first).map((_,i)=>connectionContext(first+i)),transfers.refresh);
 };
 $('schedule').onclick=()=>window.openTimetable(journey.tripRouteId||route.id,route.stations[0][0],journey.selectedDirection,journey.date);
@@ -498,6 +530,7 @@ $('about').onclick=()=>{
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
   <p>次の駅・選んだ駅・終点までの距離は、それぞれ1 km未満になると1 m単位で表示します。距離はGPSや線路形状に基づく目安です。</p>
+  <p>到着すると「次の駅まで」は0 mになります。当日の発車予定時刻になると、停車中でも次の停車駅までの距離に切り替わります。時刻がない場合はGPSで発車を判定します。</p>
   <p>GPSの測位の合間は、速度計と3つの距離計に推定値を表示します。位置の推定は測位から最長1.25秒までです。駅名や乗換案内は受信した位置をもとに切り替えます。</p>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に白い液晶が出ます。上段は乗換路線、下段は乗継候補の発車時刻・列車・行先・待ち時間です。複数のページがあるときは4秒ごとに切り替わります。液晶を押すと手動でページを送れます。「非表示」でその駅の案内を閉じられます。</p>
