@@ -108,11 +108,26 @@ test('通過駅を含む短い区間では停車駅間の残り48%から接近�
 });
 
 test('短い駅間の接近タイミング', () => {
-  const nav = build({stations:[['A',33,130],['B',33.0014,130]]},[0,1]);
+  const nav = build({stations:[['A',33,130],['B',33.0014,130],['C',33.0028,130]]},[0,1,2]);
   assert.equal(nav.status(.05, 8).at, false);
   assert.equal(nav.status(.05, 8).soon, false);
   assert.equal(nav.status(.11, 8).soon, true);
-  assert.equal(nav.status(.13, 8).at, true);
+  assert.equal(nav.status(.13, 8).at, false);
+  assert.equal(nav.status(nav.km[1], 8).at, true);
+  assert.equal(nav.status(nav.km[1]+.02, 8).at, true);
+  assert.equal(nav.status(nav.km[1]+.05, 8).at, false);
+});
+
+test('徐行・一時停止中も残り距離が0 mになるまでは到着扱いにしない', () => {
+  const nav = build(route, [0,2,3]);
+  for (const speed of [null,0,5,15]) {
+    for (const meters of [95,50,3,1,.6]) {
+      assert.deepEqual(nav.status(nav.km[2]-meters/1000, speed),
+        {at:false, next:1, soon:true, terminal:false});
+    }
+    assert.equal(nav.status(nav.km[2]-.0004, speed).at, true);
+    assert.equal(nav.status(nav.km[2]+.005, speed).at, true);
+  }
 });
 
 test('精度不足・路線外・一時的な後退・異常値・測位再開', () => {

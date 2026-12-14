@@ -5,7 +5,7 @@ const {change,digital,distanceMeter,decks}=Board;
 const transfers=Transfers.create();
 const motion=RailNav.meterMotion();
 const gpsTimeout=20000;
-let movingMeters=null,meterKm=0;
+let movingMeters=null,meterKm=0,pendingStop=null,zeroUntil=0;
 const modal=$('modal'), body=$('body'), geo=$('geo');
 const setIcon=(b,n)=>b.querySelector('use').setAttribute('href','#'+n);
 const title=(b,t)=>{b.title=t;b.setAttribute('aria-label',t)};
@@ -163,14 +163,23 @@ function gpsStatus(fixTime){
   if(scheduledStop&&fixTime<scheduledStop.time)return scheduledStop.state;
   scheduledStop=null;
   const state=nav.status(km,speed);
-  if(!state.at||state.terminal)return state;
-  const departure=journey.schedule?.times?.[state.next]?.[1];
+  // Remember the countdown through GPS outages. If two fixes straddle
+  // a stop, check the platform bounds even if the speed is still high.
+  const previous=pendingStop;
+  pendingStop=state.at?state.next+1:state.next;
+  const crossed=!state.at&&previous!==null&&state.next===previous+1;
+  const platform=crossed?nav.status(km,0):state;
+  if(!platform.at)return state;
+  if(platform.next===previous)zeroUntil=performance.now()+1000;
+  if(platform.terminal)return state;
+  const departure=journey.schedule?.times?.[platform.next]?.[1];
   if(!Number.isFinite(departure))return state;
   const {date}=RideMatch.clock(lastFix);
   if(journey.date&&journey.date!==date)return state;
   const time=Date.parse(date+'T00:00:00+09:00')+departure*60000;
-  scheduledStop={state,time,due:lastFix>=time};
-  return state;
+  if(crossed&&lastFix>=time)return state;
+  scheduledStop={state:platform,time,due:lastFix>=time};
+  return platform;
 }
 function draw(a=currentStatus()){
   const unknown=!positionKnown();
@@ -202,13 +211,14 @@ function draw(a=currentStatus()){
 // The animated readings never select a stop, route, target or connection.
 function drawMeters(a,unknown,now=performance.now()){
   const reading=mode==='gps'&&!unknown&&!badGPS?motion.sample(now):{km,speed};
-  movingMeters=reading.active?a:null;
+  const showZero=!unknown&&now<zeroUntil;
+  movingMeters=reading.active||showZero?a:null;
   // At scheduled departure only the first meter advances. Keep the station
   // flap and the starting point of all three distances tied to GPS.
   meterKm=a.at?nav.km[stops[a.next]]:reading.km;
   const dist=(i,extra=0)=>unknown?null:(nav.km[i]??meterKm)-meterKm+extra;
   const next=a.at&&scheduledStop?.due?a.next+1:a.next;
-  distanceMeter('nextkm',dist(stops[next]));
+  distanceMeter('nextkm',showZero?0:dist(stops[next]));
   const external=typeof target==='object';
   const custom=external&&!unknown?StationPicker.distance(nav.pointAt(meterKm),target):dist(target);
   distanceMeter('customkm',custom);distanceMeter('endkm',dist(end(stops),extraKm));
@@ -231,7 +241,7 @@ function demo(dt,t){
   // Demonstration uses simulated speeds and compresses longer runs.
   const scale=fast?4:2.2;
   const step=dt*speed/3600*scale;
-  if(distance<=step||distance<.003)arrive(upcoming);
+  if(distance<=step||distance<.0005)arrive(upcoming);
   else{km+=step;draw()}
 }
 function frame(t){
@@ -264,7 +274,7 @@ $('advance').onclick=()=>{
 };
 function stopGPS(){
   if(watch!==null)navigator.geolocation.clearWatch(watch);
-  motion.reset();movingMeters=null;scheduledStop=null;
+  motion.reset();movingMeters=null;scheduledStop=null;pendingStop=null;zeroUntil=0;
   watch=null;lastFix=0;badGPS=false;token++;
 }
 function gpsWaiting(message){
@@ -530,7 +540,7 @@ $('about').onclick=()=>{
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
   <p>次の駅・選んだ駅・終点までの距離は、それぞれ1 km未満になると1 m単位で表示します。距離はGPSや線路形状に基づく目安です。</p>
-  <p>到着すると「次の駅まで」は0 mになります。当日の発車予定時刻になると、停車中でも次の停車駅までの距離に切り替わります。時刻がない場合はGPSで発車を判定します。</p>
+  <p>「次の駅まで」は到着して0 mになるまで、その駅までの残り距離を表示します。発車予定時刻までは0 mを保ち、到着が遅れた場合も約1秒間は0 mを表示してから次の停車駅に切り替えます。時刻がない場合はGPSで発車を判定します。</p>
   <p>GPSの測位の合間は、速度計と3つの距離計に推定値を表示します。位置の推定は測位から最長1.25秒までです。駅名や乗換案内は受信した位置をもとに切り替えます。</p>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に白い液晶が出ます。上段は乗換路線、下段は乗継候補の発車時刻・列車・行先・待ち時間です。複数のページがあるときは4秒ごとに切り替わります。液晶を押すと手動でページを送れます。「非表示」でその駅の案内を閉じられます。</p>

@@ -105,7 +105,10 @@
       // 短い電停間で停車範囲が重ならないよう調整。通過駅は対象外。
       const radius = Math.min(0.095, .25 * (here - (stopKm[closest-1] ?? -Infinity)),
         .25 * ((stopKm[closest+1] ?? Infinity) - here));
-      const at = (delta <= radius && s <= 15) || (pos >= stopKm[last] && closest === last);
+      // Keep counting down on approach, even at walking speed. The wider
+      // platform radius only applies once the remaining metres round to zero.
+      const reached = here - pos < .0005;
+      const at = (reached && delta <= radius && s <= 15) || (pos >= stopKm[last] && closest === last);
       if (at) next = closest;
       else if (pos >= stopKm[next] && next < last) next++;
       return { at, next, soon: !at && stopKm[next] - pos <= approachKm(next, s), terminal: next === last };
