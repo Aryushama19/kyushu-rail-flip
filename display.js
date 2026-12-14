@@ -107,7 +107,7 @@ window.Board=(()=>{
     for(const c of line)hue=(hue*31+c.codePointAt(0))%360;
     return 'hsl('+hue+' 78% 74%)';
   }
-  // Each side of the hinge carries two 12-segment cells. The six outer
+  // Each side of the hinge carries a row of 12-segment cells. The six outer
   // strokes, middle bar, four diagonals and central upright are independent.
   const codeBars={
     A:'M3 1H29L24 6H8Z', B:'M26 8L31 3V22L28 25L26 23Z',
@@ -125,14 +125,16 @@ window.Board=(()=>{
     G:'ACDEF',H:'BCEFG',I:'ADL',J:'BCDE',K:'EFIJ',N:'BCEFHJ',
     O:'ABCDEF',R:'ABEFGJ',T:'AL'
   };
-  function codeRow(row,chars){
-    row.classList.toggle('single',chars.length===1);
-    for(let i=0;i<2;i++){
+  function codeRow(row,chars,columns){
+    row.classList.toggle('empty',!chars);
+    row.classList.toggle('wide',(chars.length||columns)>2);
+    for(let i=0;i<columns;i++){
       let cell=row.children[i];
       if(!cell){
         const ns='http://www.w3.org/2000/svg';
         cell=document.createElementNS(ns,'svg');
         cell.setAttribute('viewBox','0 0 32 52');
+        cell.setAttribute('preserveAspectRatio','none');
         cell.classList.add('codeDigit');
         for(const d of Object.values(codeBars)){
           const path=document.createElementNS(ns,'path');
@@ -153,7 +155,7 @@ window.Board=(()=>{
     const rim=create('codeFrame '+entry.frame.shape);
     rim.style.setProperty('--rim',entry.frame.color);
     const row=create('codeRow');
-    codeRow(row,low?entry.bottom:entry.top);
+    codeRow(row,low?entry.bottom:entry.top,entry.frame.columns);
     rim.append(row);face.append(rim);
   }
   function half(id,value,low){
@@ -217,7 +219,8 @@ window.Board=(()=>{
     el.setAttribute('aria-label',isCode?(value?'駅番号 '+value.code:'駅番号なし'):value||'空欄');
     if(isCode&&value&&old&&old.frame===value.frame&&!el._cancel){
       const rows=el.querySelectorAll('.codeRow');
-      codeRow(rows[0],value.top);codeRow(rows[1],value.bottom);
+      codeRow(rows[0],value.top,value.frame.columns);
+      codeRow(rows[1],value.bottom,value.frame.columns);
       el._shown=value;
       return;
     }

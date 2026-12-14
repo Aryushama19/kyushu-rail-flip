@@ -58,7 +58,10 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 .low .circle .codeRow{inset:54% 0 10%}
 .codeDigit{width:auto;height:100%;fill:#22272b;stroke:none}
 .codeDigit .lit{fill:#fffdf4;stroke:#fffdf4;stroke-width:1.05;stroke-linejoin:round}
-.codeRow.single .codeDigit:last-child{position:absolute;visibility:hidden}
+.codeRow:not(.empty) .codeDigit[data-char=" "]{display:none}
+.codeRow.wide{left:6%;right:6%;gap:4%}
+.circle .codeRow.wide{left:18%;right:18%}
+.codeRow.wide .codeDigit{flex:1 1 0;min-width:0;width:0}
 .half.turn{z-index:2;will-change:transform}
 .trainrow,.hero,.stoprow{display:grid;gap:1.03cqw;align-items:stretch}
 .trainrow{height:7.1cqw;grid-template-columns:11.3cqw 13fr 19fr 13fr 23fr 4cqw}

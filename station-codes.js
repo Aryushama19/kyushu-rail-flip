@@ -5,13 +5,15 @@ window.StationCodes=(()=>{
   const key=text=>text.normalize('NFKC').replace(/\s+/g,'');
   function add(line,top,first,names,shape,color,width=2){
     let frame=frames.find(f=>f.shape===shape&&f.color===color);
-    if(!frame){frame={shape,color};frames.push(frame)}
+    if(!frame){frame={shape,color,columns:2};frames.push(frame)}
     const id=key(line);
     if(!index.has(id))index.set(id,new Map());
     const stations=index.get(id),group=names.split(' ').map(key);
     group.forEach((name,i)=>{
       if(name==='_')return; // Reserved or retired number.
       const bottom=typeof first==='string'?first:String(first+i).padStart(width,'0');
+      // Each physical frame carries enough cells for its longest entry.
+      frame.columns=Math.max(frame.columns,top.length,bottom.length);
       if(!stations.has(name))stations.set(name,[]);
       stations.get(name).push({frame,top,bottom,code:top+bottom,group});
     });
@@ -70,9 +72,9 @@ window.StationCodes=(()=>{
 
   // 路面電車・熊本電鉄
   add('長崎電軌１系統','',11,'赤迫 住吉 千歳町 若葉町 長崎大学 岩屋橋 浦上車庫 大橋 平和公園 原爆資料館 大学病院 浦上駅前 茂里町 スタジアムシティノース スタジアムシティサウス 八千代町 長崎駅前 五島町 大波止 出島 新地中華街 西浜町 観光通 思案橋 崇福寺','circle','#6daeff',1);
-  add('長崎電軌１系統','13','A','昭和町通','circle','#6daeff',1);
+  add('長崎電軌１系統','','13A','昭和町通','circle','#6daeff',1);
   add('長崎電軌３系統','',11,'赤迫 住吉 千歳町 若葉町 長崎大学 岩屋橋 浦上車庫 大橋 平和公園 原爆資料館 大学病院 浦上駅前 茂里町 スタジアムシティノース スタジアムシティサウス 八千代町 長崎駅前','circle','#ff8079',1);
-  add('長崎電軌３系統','13','A','昭和町通','circle','#ff8079',1);
+  add('長崎電軌３系統','','13A','昭和町通','circle','#ff8079',1);
   add('長崎電軌３系統','',39,'諏訪神社 新大工町 新中川町 _ 蛍茶屋 桜町 市役所','circle','#ff8079',1);
   add('長崎電軌４系統','',33,'観光通 思案橋 崇福寺 浜町アーケード めがね橋 市役所 諏訪神社 新大工町 新中川町 _ 蛍茶屋','circle','#ffcf68',1);
   add('長崎電軌５系統','',31,'新地中華街 西浜町 _ _ _ 浜町アーケード めがね橋 市役所 諏訪神社 新大工町 新中川町 _ 蛍茶屋','circle','#78d099',1);

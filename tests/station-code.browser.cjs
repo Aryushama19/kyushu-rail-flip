@@ -36,11 +36,12 @@ const {chromium}=require('playwright');
             lit===!!d.dataset.char.trim()&&(!lit||r.width>0&&r.height>0&&
             r.left>=box.left-1&&r.top>=half.top-1&&r.right<=box.right+1&&r.bottom<=half.bottom+1);
         });
-      const rows=[0,2].map(i=>digits.slice(i,i+2).map(d=>d.dataset.char).join('').trim());
+      const cols=digits.length/2;
+      const rows=[0,cols].map(i=>digits.slice(i,i+cols).map(d=>d.dataset.char).join('').trim());
       return {code:el.dataset.value,count:digits.length,rows,fits};
     });
-    const check=async(top='',bottom='')=>assert.deepEqual(await read(),{
-      code:top+bottom,count:bottom?4:0,rows:[top,bottom],fits:true
+    const check=async(top='',bottom='',columns=2)=>assert.deepEqual(await read(),{
+      code:top+bottom,count:bottom?columns*2:0,rows:[top,bottom],fits:true
     });
     const step=()=>page.evaluate(()=>document.getElementById('advance').click());
     await check(); // 九州新幹線
@@ -56,6 +57,10 @@ const {chromium}=require('playwright');
       await step();await check('JA','28'); // 小倉・鹿児島本線
       await step();await check('JF','01'); // 小倉・日豊本線
       await step();await check(); // 大分
+      const tram=name=>page.evaluate(n=>Board.change('stationCode',StationCodes.lookup('長崎電軌1系統',n)),name);
+      await tram('千歳町');await check('','13',3);
+      await tram('昭和町通');await check('','13A',3);
+      await tram('住吉');await check('','12',3);
       await page.evaluate(()=>{
         const r=Routes.find(r=>r.id==='line-99928');
         chooseTrip({routeId:r.id,company:r.company,kind:'普通',stops:r.stations,destination:r.stations.at(-1)[0]},0);
