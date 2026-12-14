@@ -32,7 +32,7 @@ const {chromium}=require('playwright');
         digits.every(d=>{
           const r=d.getBoundingClientRect(),lit=!!d.querySelector('path.lit');
           const half=d.closest('.half').getBoundingClientRect();
-          return d.querySelectorAll('path').length===12&&!d.querySelector('.dot')&&
+          return d.querySelectorAll('path').length===16&&!d.querySelector('.dot')&&
             lit===!!d.dataset.char.trim()&&(!lit||r.width>0&&r.height>0&&
             r.left>=box.left-1&&r.top>=half.top-1&&r.right<=box.right+1&&r.bottom<=half.bottom+1);
         });
@@ -89,8 +89,8 @@ const {chromium}=require('playwright');
       document.getElementById('pauseBtn').click();
       Board.change('stationCode','');
     });
-    // Probe the actual lit SVG paths at the 16 meter stroke centres. This
-    // also works where one station segment spans two meter segments.
+    // Check the full 16-segment layout, including unlit paths, and probe
+    // the lit strokes independently for each station glyph.
     const glyphs=await page.evaluate(()=>{
       const probes=[[11,4],[25,4],[32,16],[32,48],[25,60],[11,60],[4,48],[4,16],
         [10,32],[26,32],[12,19],[18,14],[24,19],[24,45],[18,50],[12,45]];
@@ -99,6 +99,9 @@ const {chromium}=require('playwright');
         return probes.map(([x,y],i)=>lit.some(p=>p.isPointInFill({x,y}))?'ABCDEFGHIJKLMNOP'[i]:'').join('');
       };
       const plate=document.getElementById('stationCode'),seen=new Set(),station={};
+      const layout=svg=>[...svg.querySelectorAll('path')].map(p=>p.getAttribute('d'));
+      const referenceBars=layout(document.querySelector('#kmh .segment'));
+      if(referenceBars.length!==16)throw Error('計器のセグメント数が不正です');
       for(const line of Routes)for(const [i,[name]] of line.stations.entries()){
         for(const neighbor of [line.stations[i-1],line.stations[i+1]]){
           if(!neighbor)continue;
@@ -110,7 +113,10 @@ const {chromium}=require('playwright');
           if(cells.map(c=>c.dataset.char).join('').replaceAll(' ','')!==entry.code)throw Error(entry.code);
           for(const cell of cells){
             const ch=cell.dataset.char,mask=readMask(cell);
-            if(cell.childElementCount!==12||!!mask!==!!ch.trim())throw Error('点灯不良 '+entry.code);
+            const bars=layout(cell);
+            if(cell.childElementCount!==16||bars.length!==16||bars.some((d,i)=>d!==referenceBars[i]))
+              throw Error('16セグの配置が異なります '+entry.code);
+            if(!!mask!==!!ch.trim())throw Error('点灯不良 '+entry.code);
             if(ch===' ')continue;
             if(ch in station&&station[ch]!==mask)throw Error('字形の不一致 '+entry.code);
             station[ch]=mask;
@@ -167,6 +173,6 @@ const {chromium}=require('playwright');
     assert.equal(await turn(''),2);
     await settled();await check();
     assert.deepEqual(errors,[]);
-    console.log('駅番号の12セグ2段、乗入れ時の番号変更、無地の札と画面幅を確認しました。');
+    console.log('駅番号の16セグ2段、乗入れ時の番号変更、無地の札と画面幅を確認しました。');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

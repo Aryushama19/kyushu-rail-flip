@@ -111,7 +111,7 @@ window.Board=(()=>{
     if(!entry)return;
     const rim=create('codeFrame '+entry.frame.shape);
     rim.style.setProperty('--rim',entry.frame.color);
-    const row=makeCodeRow(entry.frame.columns,low);
+    const row=makeCodeRow(entry.frame.columns);
     paintCodeRow(row,low?entry.bottom:entry.top);
     rim.append(row);face.append(rim);
   }
@@ -213,7 +213,7 @@ window.Board=(()=>{
     }
     step();
   }
-  // The meters and their units use the same 16 segments and a separate point.
+  // Station codes, train numbers and meters share the same 16 segments.
   // A B = top, C D = right, E F = bottom, G H = left, I J = waist.
   // K L M radiate from the centre towards the top, N O P towards the bottom.
   const bars={
@@ -228,10 +228,10 @@ window.Board=(()=>{
     I:'M4.9 32L7.7 29.3H13.2L17.1 32 13.2 34.7H7.7Z',
     J:'M18.9 32L22.8 29.3H28.3L31.1 32 28.3 34.7H22.8Z',
     K:'M7.4 7.4H10.6L15.4 18.5 17.4 31 11.6 26.8 7.4 14.4Z',
-    L:'M15.6 8.7L18 6.8 20.4 8.7V16.4L18 28.9 15.6 16.4Z',
+    L:'M15.6 8.7L18 6.8 20.4 8.7V16.4L18.5 31.2H17.5L15.6 16.4Z',
     M:'M25.4 7.4H28.6V14.4L24.4 26.8 18.6 31 20.6 18.5Z',
     N:'M18.6 33L24.4 37.2 28.6 49.6V56.6H25.4L20.6 45.5Z',
-    O:'M15.6 47.6L18 35.1 20.4 47.6V55.3L18 57.2 15.6 55.3Z',
+    O:'M15.6 47.6L17.5 32.8H18.5L20.4 47.6V55.3L18 57.2 15.6 55.3Z',
     P:'M7.4 49.6L11.6 37.2 17.4 33 15.4 45.5 10.6 56.6H7.4Z'
   };
   const masks={
@@ -258,61 +258,46 @@ window.Board=(()=>{
     return svg;
   }
 
-  // Both station rows use the meter glyphs, with one piece per horizontal
-  // edge. The twelfth segment is fixed per row: an upright for B/D/I/T
-  // above the hinge, a lower-left diagonal for 0/7 below it.
-  const commonCodeBars={
-    AB:'M4 1H32L27.7 6.4H8.3Z',C:bars.C,D:bars.D,
-    EF:'M4 63L8.3 57.6H27.7L32 63Z',G:bars.G,H:bars.H,
-    I:bars.I,J:bars.J,K:bars.K,M:bars.M,N:bars.N
-  };
-  const upperCodeBars=Object.entries({
-    ...commonCodeBars,LO:'M15.6 8.7L18 6.8 20.4 8.7V55.3L18 57.2 15.6 55.3Z'
-  });
-  const lowerCodeBars=Object.entries({...commonCodeBars,P:bars.P});
-  function makeCodeRow(columns,low){
+  const keys=Object.keys(bars);
+  function makeDigit(name,width){
+    const svg=svgBox(name,width);
+    svg.setAttribute('aria-hidden','true');
+    svg.append(...keys.map(k=>path(bars[k])));
+    return svg;
+  }
+  function paintDigit(svg,c){
+    if(svg.dataset.char===c)return;
+    svg.dataset.char=c;
+    const mask=masks[c.toUpperCase()]||'';
+    for(let j=0;j<keys.length;j++)svg.children[j].classList.toggle('lit',mask.includes(keys[j]));
+  }
+
+  // Station plates have fixed slots on each side of the hinge and no point.
+  // A different column count arrives on a separate leaf.
+  function makeCodeRow(columns){
     const row=create('codeRow');
     if(columns>2)row.classList.add('wide');
-    for(let i=0;i<columns;i++){
-      const digit=svgBox('codeDigit',36);
-      for(const [segments,d] of low?lowerCodeBars:upperCodeBars){
-        const bar=path(d);
-        bar.dataset.segments=segments;
-        digit.append(bar);
-      }
-      row.append(digit);
-    }
+    for(let i=0;i<columns;i++)row.append(makeDigit('codeDigit',36));
     return row;
   }
-  // A lit pattern may change in place, but a different layout must flip in.
   function paintCodeRow(row,chars){
     row.classList.toggle('empty',!chars);
-    for(let i=0;i<row.children.length;i++){
-      const digit=row.children[i],ch=chars[i]||' ';
-      if(digit.dataset.char===ch)continue;
-      digit.dataset.char=ch;
-      const mask=masks[ch]||'';
-      for(const bar of digit.children){
-        const lit=[...bar.dataset.segments].every(key=>mask.includes(key));
-        bar.classList.toggle('lit',lit);
-      }
-    }
+    for(let i=0;i<row.children.length;i++)paintDigit(row.children[i],chars[i]||' ');
   }
 
   // The point belongs to the cell. A colon is a pair of fixed separator lamps.
-  const keys=Object.keys(bars);
   function cell(c){
-    const colon=c===':',svg=svgBox(colon?'colon':'segment',colon?14:44);
-    svg.setAttribute('aria-hidden','true');
-    if(colon){
+    if(c===':'){
+      const svg=svgBox('colon',14);
+      svg.setAttribute('aria-hidden','true');
       const dots=path('M3 15h7v7H3ZM3 42h7v7H3Z');
       dots.classList.add('lit');svg.append(dots);
-    }else{
-      const dot=svgNode('circle');
-      dot.classList.add('dot');
-      dot.setAttribute('cx',39.5);dot.setAttribute('cy',59.5);dot.setAttribute('r',3.9);
-      svg.append(...keys.map(k=>path(bars[k])),dot);
+      return svg;
     }
+    const svg=makeDigit('segment',44),dot=svgNode('circle');
+    dot.classList.add('dot');
+    dot.setAttribute('cx',39.5);dot.setAttribute('cy',59.5);dot.setAttribute('r',3.9);
+    svg.append(dot);
     return svg;
   }
   function paint(el,text){
@@ -328,11 +313,7 @@ window.Board=(()=>{
         svg=replacement;
       }
       if(c===':')continue;
-      if(svg.dataset.char!==c){
-        svg.dataset.char=c;
-        const mask=masks[c.toUpperCase()]||'';
-        for(let j=0;j<keys.length;j++)svg.children[j].classList.toggle('lit',mask.includes(keys[j]));
-      }
+      paintDigit(svg,c);
       svg.lastElementChild.classList.toggle('lit',text[i+1]==='.');
     }
     while(el.childElementCount>slot)el.lastElementChild.remove();
