@@ -107,59 +107,11 @@ window.Board=(()=>{
     for(const c of line)hue=(hue*31+c.codePointAt(0))%360;
     return 'hsl('+hue+' 78% 74%)';
   }
-  // Each side of the hinge carries a row of 12-segment cells. The six outer
-  // strokes, middle bar, four diagonals and central upright are independent.
-  const codeBars={
-    A:'M3 1H29L24 6H8Z', B:'M26 8L31 3V22L28 25L26 23Z',
-    C:'M28 27L31 30V49L26 44V29Z', D:'M3 51L8 46H24L29 51Z',
-    E:'M1 30L4 27L6 29V44L1 49Z', F:'M1 3L6 8V23L4 25L1 22Z',
-    G:'M5 26L8 23.5H24L27 26L24 28.5H8Z',
-    H:'M7 7H11L17 22H12L7 12Z', I:'M21 7H25V12L20 22H15Z',
-    J:'M15 30H20L25 40V45H21Z', K:'M12 30H17L11 45H7V40Z',
-    L:'M13.5 7H18.5V45H13.5Z'
-  };
-  const codeMasks={
-    '0':'ABCDEFIK','1':'BCI','2':'ABDEG','3':'ABCDG','4':'BCFG',
-    '5':'ACDFG','6':'CDEFG','7':'AIK','8':'ABCDEFG','9':'ABCFG',
-    A:'ABCEFG',B:'ABCDGL',C:'ADEF',D:'ABCDL',E:'ADEFG',F:'AEFG',
-    G:'ACDEF',H:'BCEFG',I:'ADL',J:'BCDE',K:'EFIJ',N:'BCEFHJ',
-    O:'ABCDEF',R:'ABEFGJ',T:'AL'
-  };
-  function makeCodeRow(columns){
-    const row=create('codeRow');
-    if(columns>2)row.classList.add('wide');
-    const ns='http://www.w3.org/2000/svg';
-    for(let i=0;i<columns;i++){
-      const cell=document.createElementNS(ns,'svg');
-      cell.setAttribute('viewBox','0 0 32 52');
-      cell.setAttribute('preserveAspectRatio','none');
-      cell.classList.add('codeDigit');
-      for(const d of Object.values(codeBars)){
-        const path=document.createElementNS(ns,'path');
-        path.setAttribute('d',d);cell.append(path);
-      }
-      row.append(cell);
-    }
-    return row;
-  }
-  // A lit pattern may change in place, but a different layout must flip in.
-  function paintCodeRow(row,chars){
-    row.classList.toggle('empty',!chars);
-    for(let i=0;i<row.children.length;i++){
-      const cell=row.children[i];
-      const ch=chars[i]||' ';
-      if(cell.dataset.char===ch)continue;
-      cell.dataset.char=ch;
-      const mask=codeMasks[ch]||'';
-      let j=0;
-      for(const key in codeBars)cell.children[j++].classList.toggle('lit',mask.includes(key));
-    }
-  }
   function codeFace(face,entry,low){
     if(!entry)return;
     const rim=create('codeFrame '+entry.frame.shape);
     rim.style.setProperty('--rim',entry.frame.color);
-    const row=makeCodeRow(entry.frame.columns);
+    const row=makeCodeRow(entry.frame.columns,low);
     paintCodeRow(row,low?entry.bottom:entry.top);
     rim.append(row);face.append(rim);
   }
@@ -304,6 +256,47 @@ window.Board=(()=>{
     svg.setAttribute('viewBox','0 0 '+width+' 64');
     svg.setAttribute('preserveAspectRatio','none');
     return svg;
+  }
+
+  // Both station rows use the meter glyphs, with one piece per horizontal
+  // edge. The twelfth segment is fixed per row: an upright for B/D/I/T
+  // above the hinge, a lower-left diagonal for 0/7 below it.
+  const commonCodeBars={
+    AB:'M4 1H32L27.7 6.4H8.3Z',C:bars.C,D:bars.D,
+    EF:'M4 63L8.3 57.6H27.7L32 63Z',G:bars.G,H:bars.H,
+    I:bars.I,J:bars.J,K:bars.K,M:bars.M,N:bars.N
+  };
+  const upperCodeBars=Object.entries({
+    ...commonCodeBars,LO:'M15.6 8.7L18 6.8 20.4 8.7V55.3L18 57.2 15.6 55.3Z'
+  });
+  const lowerCodeBars=Object.entries({...commonCodeBars,P:bars.P});
+  function makeCodeRow(columns,low){
+    const row=create('codeRow');
+    if(columns>2)row.classList.add('wide');
+    for(let i=0;i<columns;i++){
+      const digit=svgBox('codeDigit',36);
+      for(const [segments,d] of low?lowerCodeBars:upperCodeBars){
+        const bar=path(d);
+        bar.dataset.segments=segments;
+        digit.append(bar);
+      }
+      row.append(digit);
+    }
+    return row;
+  }
+  // A lit pattern may change in place, but a different layout must flip in.
+  function paintCodeRow(row,chars){
+    row.classList.toggle('empty',!chars);
+    for(let i=0;i<row.children.length;i++){
+      const digit=row.children[i],ch=chars[i]||' ';
+      if(digit.dataset.char===ch)continue;
+      digit.dataset.char=ch;
+      const mask=masks[ch]||'';
+      for(const bar of digit.children){
+        const lit=[...bar.dataset.segments].every(key=>mask.includes(key));
+        bar.classList.toggle('lit',lit);
+      }
+    }
   }
 
   // The point belongs to the cell. A colon is a pair of fixed separator lamps.

@@ -56,8 +56,8 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 .low .codeRow{inset:54% 0 5%}
 .circle .codeRow{inset:10% 0 54%}
 .low .circle .codeRow{inset:54% 0 10%}
-.codeDigit{width:auto;height:100%;fill:#22272b;stroke:none}
-.codeDigit .lit{fill:#fffdf4;stroke:#fffdf4;stroke-width:1.05;stroke-linejoin:round}
+.codeDigit{width:auto;height:100%;aspect-ratio:32/52;fill:#fff1;stroke:none}
+.codeDigit .lit{fill:#fffdf4;stroke:#fffdf4;stroke-width:1.3;stroke-linejoin:round}
 .codeRow:not(.empty) .codeDigit[data-char=" "]{display:none}
 .codeRow.wide{left:6%;right:6%;gap:4%}
 .circle .codeRow.wide{left:18%;right:18%}

@@ -89,6 +89,46 @@ const {chromium}=require('playwright');
       document.getElementById('pauseBtn').click();
       Board.change('stationCode','');
     });
+    // Probe the actual lit SVG paths at the 16 meter stroke centres. This
+    // also works where one station segment spans two meter segments.
+    const glyphs=await page.evaluate(()=>{
+      const probes=[[11,4],[25,4],[32,16],[32,48],[25,60],[11,60],[4,48],[4,16],
+        [10,32],[26,32],[12,19],[18,14],[24,19],[24,45],[18,50],[12,45]];
+      const readMask=svg=>{
+        const lit=[...svg.querySelectorAll('path.lit')];
+        return probes.map(([x,y],i)=>lit.some(p=>p.isPointInFill({x,y}))?'ABCDEFGHIJKLMNOP'[i]:'').join('');
+      };
+      const plate=document.getElementById('stationCode'),seen=new Set(),station={};
+      for(const line of Routes)for(const [i,[name]] of line.stations.entries()){
+        for(const neighbor of [line.stations[i-1],line.stations[i+1]]){
+          if(!neighbor)continue;
+          const entry=StationCodes.lookup(line.name,name,neighbor[0]);
+          if(!entry||seen.has(entry))continue;
+          seen.add(entry);
+          Board.change('stationCode',entry);
+          const cells=[...plate.querySelectorAll('.codeDigit')];
+          if(cells.map(c=>c.dataset.char).join('').replaceAll(' ','')!==entry.code)throw Error(entry.code);
+          for(const cell of cells){
+            const ch=cell.dataset.char,mask=readMask(cell);
+            if(cell.childElementCount!==12||!!mask!==!!ch.trim())throw Error('点灯不良 '+entry.code);
+            if(ch===' ')continue;
+            if(ch in station&&station[ch]!==mask)throw Error('字形の不一致 '+entry.code);
+            station[ch]=mask;
+          }
+        }
+      }
+      Board.change('stationCode','');
+      const meter=document.getElementById('kmh'),saved=meter.dataset.value;
+      Board.digital('kmh',Object.keys(station).join(''));
+      const reference=Object.fromEntries([...meter.children].map(c=>[c.dataset.char,readMask(c)]));
+      Board.digital('kmh',saved);
+      return {station,reference};
+    });
+    assert.equal(glyphs.station.K,'GHIMN'); // left upright, half bar and both right diagonals
+    assert.equal(glyphs.station.G,'ABDEFGHJ');
+    assert.equal(glyphs.station.B,'ABCDEFJLO');
+    assert.deepEqual(glyphs.station,glyphs.reference);
+    assert.equal(new Set(Object.values(glyphs.station)).size,Object.keys(glyphs.station).length);
     await page.emulateMedia({reducedMotion:'no-preference'});
     const turn=(name,line='鹿児島本線')=>page.evaluate(([n,l])=>{
       Board.change('stationCode',n?StationCodes.lookup(l,n):'');
