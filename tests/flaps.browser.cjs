@@ -80,6 +80,41 @@ const {chromium}=require('playwright');
         if(n)assert.ok(same);
       }
     }
+    // A through train changes lines at Kokura. The route and its stripe
+    // follow the track, independently of the service class.
+    const lines=await page.evaluate(()=>{
+      const r=Routes.find(r=>r.id==='hakata-oita');
+      const stops=['博多','小倉','大分'].map(name=>r.stations.find(s=>s[0]===name).slice(0,3));
+      const read=()=>({
+        name:document.getElementById('route').dataset.value,
+        ink:getComputedStyle(document.querySelector('#route .face span')).color,
+        stripe:getComputedStyle(document.querySelector('.line-sign b')).backgroundColor
+      });
+      return Board.decks.kind.map(kind=>{
+        chooseTrip({routeId:r.id,company:r.company,direction:1,kind,stops,destination:'大分'},0);
+        document.getElementById('pauseBtn').click();
+        const before=read();
+        const advance=document.getElementById('advance');
+        advance.click();advance.click();
+        return [before,read()];
+      });
+    });
+    for(const pair of lines)assert.deepEqual(pair,lines[0]);
+    assert.deepEqual(lines[0].map(s=>s.name),['鹿児島本線','日豊本線']);
+    assert.notEqual(lines[0][0].ink,lines[0][1].ink);
+    for(const s of lines[0])assert.equal(s.ink,s.stripe);
+    const inks=await page.evaluate(()=>[
+      'JR鹿児島本線（川内〜鹿児島）','九州新幹線','ＪＲ九州新幹線',
+      '空港線','福岡市地下鉄空港線','七隈線','長崎電軌１系統','長崎電軌1系統'
+    ].map(name=>{
+      Board.change('route',name);
+      return getComputedStyle(document.querySelector('#route .face span')).color;
+    }));
+    assert.equal(inks[0],lines[0][0].ink);
+    assert.equal(inks[1],inks[2]);
+    assert.equal(inks[3],inks[4]);
+    assert.notEqual(inks[3],inks[5]);
+    assert.equal(inks[6],inks[7]);
     await page.emulateMedia({reducedMotion:'no-preference'});
     const turn=value=>page.evaluate(v=>{
       Board.change('number',v);
@@ -95,6 +130,6 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#number').textContent(),'');
     assert.deepEqual(await page.evaluate(()=>Board.decks.number),['','号']);
     assert.deepEqual(errors,[]);
-    console.log('列車種別5種の色、号数の2枚の札と16セグ、列幅と文字の収まりを確認しました。');
+    console.log('直通列車の路線色、列車種別5種の色、号数の2枚の札と16セグ、列幅と文字の収まりを確認しました。');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

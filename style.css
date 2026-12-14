@@ -32,8 +32,8 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 [data-kind="区快"]{--plate:#087649;--plate-ink:white;--accent-ink:#75d9a6}
 [data-kind="特急"]{--plate:#bf2732;--plate-ink:white;--accent-ink:#ff827d}
 [data-kind="新幹線"]{--plate:#edbf76;--plate-ink:#241907;--accent-ink:var(--gold)}
-.line-sign b{width:.61cqw;height:100%;background:var(--accent-ink,var(--gold));box-shadow:0 1px #0d0f10}
-#route{--size:3.25cqw;min-width:22cqw;width:var(--routeWidth);height:100%;--text:var(--accent-ink,var(--gold))}
+.line-sign b{width:.61cqw;height:100%;background:currentColor;box-shadow:0 1px #0d0f10}
+#route{--size:3.25cqw;min-width:22cqw;width:var(--routeWidth);height:100%;color:inherit}
 .flap{--size:3cqw;--text:#f7f6ee;--top:linear-gradient(#171a1e,#111316);--bottom:linear-gradient(#141619,#181b1f);display:block;background:#050607;position:relative;min-width:0;min-height:0;border-radius:0;color:var(--text);font-weight:900;font-synthesis:weight;line-height:1;letter-spacing:0;box-shadow:0 1px #ffffff1f;isolation:isolate}
 .flap:before,.flap:after{position:absolute;content:"";z-index:5;background:linear-gradient(#0b0c0e 0%,#47494c 33%,#16181a 55%,#373a3d 75%,#0b0c0e);width:clamp(3px,.5cqw,6px);height:clamp(7px,19%,17px);top:50%;transform:translateY(-50%);border:1px solid #090a0b;border-radius:0}
 .flap:before{left:-1px}.flap:after{right:-1px}

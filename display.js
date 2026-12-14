@@ -76,9 +76,41 @@ window.Board=(()=>{
     }
     label.className='pair';
   }
+  // Light inks for the dark split-flap board. The train class only
+  // controls the separate service plate. Section suffixes share one ink.
+  const lineInks={
+    九州新幹線:'#ff85a1',西九州新幹線:'#ff9785',山陽新幹線:'#74c3ff',東海道新幹線:'#ffaf62',
+    鹿児島本線:'#ff8076',日豊本線:'#71baff',長崎本線:'#66d4f5',佐世保線:'#b4a2ff',
+    大村線:'#65dbba',久大本線:'#8cd581',豊肥本線:'#ff996a',香椎線:'#92abff',
+    篠栗線:'#ffce59',福北ゆたか線:'#ffce59',筑豊本線:'#ed94c5',若松線:'#ed94c5',
+    原田線:'#91d896',筑肥線:'#cc9fff',唐津線:'#f7d665',日田彦山線:'#ffa559',
+    後藤寺線:'#a1d488',三角線:'#70d5eb',肥薩線:'#89d598',吉都線:'#d6d57a',
+    宮崎空港線:'#fdac67',日南線:'#68dbca',指宿枕崎線:'#ffe06c',山陽本線:'#ffbd66',博多南線:'#91b5ff',
+    空港線:'#ffab65',箱崎線:'#72baff',七隈線:'#6fdda2',北九州モノレール:'#70d0ff',
+    西鉄天神大牟田線:'#6fc5ff',西鉄太宰府線:'#f99ac2',西鉄甘木線:'#ffbf6e',西鉄貝塚線:'#80dccc',
+    甘木鉄道甘木線:'#ffab78',平成筑豊鉄道伊田線:'#fa9fa1',平成筑豊鉄道糸田線:'#ffce74',
+    平成筑豊鉄道田川線:'#87dca2',平成筑豊鉄道門司港レトロ観光線:'#8ed6ea',
+    筑豊電気鉄道線:'#ffbb76',松浦鉄道西九州線:'#79d9ef',島原鉄道線:'#ffd865',
+    長崎電軌1系統:'#80b6ff',長崎電軌3系統:'#ff8b8d',長崎電軌4系統:'#ffcf68',長崎電軌5系統:'#83d892',
+    熊本電鉄本線:'#82ccff',熊本電鉄上熊本線:'#ffa67c',南阿蘇鉄道高森線:'#94dc81',
+    くま川鉄道湯前線:'#9cceef',肥薩おれんじ鉄道線:'#ffae55',
+    熊本市電A系統:'#ff8289',熊本市電B系統:'#77baff',鹿児島市電1系統:'#78dbb0',鹿児島市電2系統:'#ff887a',
+    皿倉山ケーブルカー:'#a8dc81',別府ラクテンチケーブル線:'#ffc579'
+  };
+  function lineInk(name){
+    const line=name.normalize('NFKC').trim().replace(/^JR\s*/,'').replace(/\s*\(.*\)$/,'');
+    if(Object.hasOwn(lineInks,line))return lineInks[line];
+    const short=line.replace(/^(?:九州|西日本|東海|(?:福岡市)?地下鉄)\s*/,'');
+    if(Object.hasOwn(lineInks,short))return lineInks[short];
+    // Imported routes also keep a consistent color across sessions.
+    let hue=0;
+    for(const c of line)hue=(hue*31+c.codePointAt(0))%360;
+    return 'hsl('+hue+' 78% 74%)';
+  }
   function half(id,value,low){
     const h=create(low?'half low':'half'), f=create('face'), label=document.createElement('span');
     if(id==='kind')h.dataset.kind=value;
+    if(id==='route')h.style.color=lineInk(value);
     writeLabel(label,id,value);f.append(label);
     const sub=id==='station'||id==='sampleFlap'?reading(value,$(id).dataset.value===value?$(id).dataset.kana:''):id==='phase'?phases[value]:null;
     if(sub){const small=document.createElement('small');small.textContent=sub;f.append(small)}
@@ -119,6 +151,7 @@ window.Board=(()=>{
     const el=$(id),deck=decks[id];value=String(value??'');
     if(el.dataset.value===value && el.dataset.kana===kana)return;
     el.dataset.kana=kana;
+    if(id==='route')el.parentElement.style.color=lineInk(value);
     if(deck===stationDeck)addStation(value,kana);
     // There are only two physical number leaves. The digits change in place.
     const faceOf=v=>deck===numbers&&v?'号':v;
