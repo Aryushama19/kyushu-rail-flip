@@ -119,6 +119,14 @@ function lineAt(seg){
   }
   return name;
 }
+function stationCode(state,line){
+  const i=stops[state.next],here=route.stations[i][0];
+  const incoming=i>0?lineAt(i-1):'';
+  const outgoing=i<route.stations.length-1?lineAt(i):'';
+  // Approach on the incoming line, then follow the outgoing line at a junction.
+  const forward=outgoing&&(!incoming||state.at||line===outgoing&&line!==incoming);
+  return StationCodes.lookup(forward?outgoing:incoming,here,route.stations[forward?i+1:i-1][0]);
+}
 function displayClass(kind){
   const name=kind==='普通'?'':journey.name,num=kind==='普通'?'':journey.number;
   // Each drum has its own blank leaf, even when both name and number are absent.
@@ -195,6 +203,7 @@ function draw(a=currentStatus()){
   }
   const line=activeLine();
   if(!unknown&&line!==$('route').dataset.value)displayLine(line);
+  change('stationCode',unknown?'':stationCode(a,line));
   const phase=unknown?(badGPS?'位置不明':'測位中'):a.at?'ただいま':(a.soon?'まもなく':'次は')+(a.terminal&&!journey.through?' 終点':'');
   change('phase',phase);change('station',unknown?'―':route.stations[stops[a.next]][0],unknown?'':route.stations[stops[a.next]][3]||'');
   for(let n=0;n<3;n++){
@@ -539,6 +548,7 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
+  <p>路線名の右に、中央の駅名に対応する駅番号を表示します。上段は路線記号、下段は駅番号です。番号のない駅や現在地が不明のときは無地になります。</p>
   <p>次の駅・選んだ駅・終点までの距離は、それぞれ1 km未満になると1 m単位で表示します。距離はGPSや線路形状に基づく目安です。</p>
   <p>「次の駅まで」は到着して0 mになるまで、その駅までの残り距離を表示します。発車予定時刻までは0 mを保ち、到着が遅れた場合も約1秒間は0 mを表示してから次の停車駅に切り替えます。時刻がない場合はGPSで発車を判定します。</p>
   <p>GPSの測位の合間は、速度計と3つの距離計に推定値を表示します。位置の推定は測位から最長1.25秒までです。駅名や乗換案内は受信した位置をもとに切り替えます。</p>

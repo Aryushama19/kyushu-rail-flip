@@ -25,14 +25,14 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 .case{position:relative;background:#202327;border:1px solid #383c41}
 .case-inner{position:relative;margin:0;padding:2.05cqw 3.18cqw 2.9cqw;}
 .linebar{min-height:5.3cqw;gap:1cqw;margin-bottom:1.5cqw}
-.line-sign{height:5.2cqw;gap:1cqw}
+.line-sign{height:6.8cqw;gap:1cqw;min-width:0}
 /* Each physical leaf keeps its own ink while the two halves turn. */
 [data-kind="普通"]{--plate:#e7ecef;--plate-ink:#101a22;--accent-ink:#e7ecef}
 [data-kind="快速"]{--plate:#1266ba;--plate-ink:white;--accent-ink:#79bfff}
 [data-kind="区快"]{--plate:#087649;--plate-ink:white;--accent-ink:#75d9a6}
 [data-kind="特急"]{--plate:#bf2732;--plate-ink:white;--accent-ink:#ff827d}
 [data-kind="新幹線"]{--plate:#edbf76;--plate-ink:#241907;--accent-ink:var(--gold)}
-.line-sign b{width:.61cqw;height:100%;background:currentColor;box-shadow:0 1px #0d0f10}
+.line-sign b{flex:none;width:.61cqw;height:100%;background:currentColor;box-shadow:0 1px #0d0f10}
 #route{--size:3.25cqw;min-width:22cqw;width:var(--routeWidth);height:100%;color:inherit}
 .flap{--size:3cqw;--text:#f7f6ee;--top:linear-gradient(#171a1e,#111316);--bottom:linear-gradient(#141619,#181b1f);display:block;background:#050607;position:relative;min-width:0;min-height:0;border-radius:0;color:var(--text);font-weight:900;font-synthesis:weight;line-height:1;letter-spacing:0;box-shadow:0 1px #ffffff1f;isolation:isolate}
 .flap:before,.flap:after{position:absolute;content:"";z-index:5;background:linear-gradient(#0b0c0e 0%,#47494c 33%,#16181a 55%,#373a3d 75%,#0b0c0e);width:clamp(3px,.5cqw,6px);height:clamp(7px,19%,17px);top:50%;transform:translateY(-50%);border:1px solid #090a0b;border-radius:0}
@@ -47,6 +47,18 @@ h1{font-size:clamp(19px,2.36cqw,28px);font-weight:700;letter-spacing:.07em;line-
 .face>span.pair{line-height:1.16;letter-spacing:.015em;padding-left:.015em}
 .low .face{bottom:0}
 .face small{font:800 var(--subsize,1.68cqw)/1.12 Arial,sans-serif;letter-spacing:.15em;padding-left:.15em;margin-top:.45cqw;opacity:.92}
+#stationCode{height:100%;aspect-ratio:1.12;flex:none;color:#fff}
+#stationCode .leaf{inset:1px}
+#stationCode .leaf:after{background:#080b0eb3}
+.codeFrame{position:relative;height:96%;aspect-ratio:1;background:#101418;border:clamp(2px,.45cqw,5px) solid var(--rim)}
+.codeFrame.circle{border-radius:50%}
+.codeRow{display:flex;gap:7%;align-items:center;justify-content:center;position:absolute;inset:5% 0 54%}
+.low .codeRow{inset:54% 0 5%}
+.circle .codeRow{inset:10% 0 54%}
+.low .circle .codeRow{inset:54% 0 10%}
+.codeDigit{width:auto;height:100%;fill:#22272b;stroke:none}
+.codeDigit .lit{fill:#fffdf4;stroke:#fffdf4;stroke-width:1.05;stroke-linejoin:round}
+.codeRow.single .codeDigit:last-child{position:absolute;visibility:hidden}
 .half.turn{z-index:2;will-change:transform}
 .trainrow,.hero,.stoprow{display:grid;gap:1.03cqw;align-items:stretch}
 .trainrow{height:7.1cqw;grid-template-columns:11.3cqw 13fr 19fr 13fr 23fr 4cqw}
@@ -174,7 +186,7 @@ h1{font-size:4.42cqw;letter-spacing:.075em}
 .actions{font-size:3.15cqw;gap:1.4cqw}.actions button{height:10.2cqw;gap:1.15cqw;padding-inline:1.9cqw}.actions .square{padding:0}
 #geo span{font-size:0}#geo span:after{content:"GPS";font:600 3.03cqw Arial}
 .case-inner{padding:4.2cqw 3.6cqw 5cqw}
-.linebar{height:8cqw;margin:0 0 2.6cqw}
+.linebar{height:10.8cqw;margin:0 0 2.6cqw}
 .line-sign{height:100%;gap:1.45cqw}.line-sign b{width:.98cqw}
 #route{--size:4.96cqw;min-width:32cqw;width:min(59cqw,calc(var(--routeWidth)*1.5))}
 .leaf{inset:1px}.flap:before,.flap:after{width:2px;min-height:4px;height:15%}

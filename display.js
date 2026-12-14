@@ -8,7 +8,7 @@ window.Board=(()=>{
   const stationDeck=['',...stations.keys()], serviceDeck=[...new Set([...names,...window.JRProfiles.map(p=>p.name),"A列車で行こう"])];
   const numbers=['','号'];
   const phases={'ただいま':'NOW AT','次は':'NEXT','まもなく':'ARRIVING','次は 終点':'NEXT · LAST','まもなく 終点':'ARRIVING · LAST','測位中':'LOCATING','位置不明':'NO SIGNAL'};
-  const decks={sampleFlap:stationDeck,station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
+  const decks={stationCode:StationCodes.frames,sampleFlap:stationDeck,station:stationDeck,dest:stationDeck,target:stationDeck,stop0:stationDeck,stop1:stationDeck,stop2:stationDeck,service:serviceDeck,number:numbers,phase:Object.keys(phases),kind:['普通','快速','区快','特急','新幹線'],route:[...new Set(Routes.map(r=>r.name))]};
   function addStation(name,kana=''){
     if(!name)return;
     if(!stations.has(name)){stations.set(name,kana);stationDeck.push(name)}
@@ -107,8 +107,58 @@ window.Board=(()=>{
     for(const c of line)hue=(hue*31+c.codePointAt(0))%360;
     return 'hsl('+hue+' 78% 74%)';
   }
+  // Each side of the hinge carries two 12-segment cells. The six outer
+  // strokes, middle bar, four diagonals and central upright are independent.
+  const codeBars={
+    A:'M3 1H29L24 6H8Z', B:'M26 8L31 3V22L28 25L26 23Z',
+    C:'M28 27L31 30V49L26 44V29Z', D:'M3 51L8 46H24L29 51Z',
+    E:'M1 30L4 27L6 29V44L1 49Z', F:'M1 3L6 8V23L4 25L1 22Z',
+    G:'M5 26L8 23.5H24L27 26L24 28.5H8Z',
+    H:'M7 7H11L17 22H12L7 12Z', I:'M21 7H25V12L20 22H15Z',
+    J:'M15 30H20L25 40V45H21Z', K:'M12 30H17L11 45H7V40Z',
+    L:'M13.5 7H18.5V45H13.5Z'
+  };
+  const codeMasks={
+    '0':'ABCDEFIK','1':'BCI','2':'ABDEG','3':'ABCDG','4':'BCFG',
+    '5':'ACDFG','6':'CDEFG','7':'AIK','8':'ABCDEFG','9':'ABCFG',
+    A:'ABCEFG',B:'ABCDGL',C:'ADEF',D:'ABCDL',E:'ADEFG',F:'AEFG',
+    G:'ACDEF',H:'BCEFG',I:'ADL',J:'BCDE',K:'EFIJ',N:'BCEFHJ',
+    O:'ABCDEF',R:'ABEFGJ',T:'AL'
+  };
+  function codeRow(row,chars){
+    row.classList.toggle('single',chars.length===1);
+    for(let i=0;i<2;i++){
+      let cell=row.children[i];
+      if(!cell){
+        const ns='http://www.w3.org/2000/svg';
+        cell=document.createElementNS(ns,'svg');
+        cell.setAttribute('viewBox','0 0 32 52');
+        cell.classList.add('codeDigit');
+        for(const d of Object.values(codeBars)){
+          const path=document.createElementNS(ns,'path');
+          path.setAttribute('d',d);cell.append(path);
+        }
+        row.append(cell);
+      }
+      const ch=chars[i]||' ';
+      if(cell.dataset.char===ch)continue;
+      cell.dataset.char=ch;
+      const mask=codeMasks[ch]||'';
+      let j=0;
+      for(const key in codeBars)cell.children[j++].classList.toggle('lit',mask.includes(key));
+    }
+  }
+  function codeFace(face,entry,low){
+    if(!entry)return;
+    const rim=create('codeFrame '+entry.frame.shape);
+    rim.style.setProperty('--rim',entry.frame.color);
+    const row=create('codeRow');
+    codeRow(row,low?entry.bottom:entry.top);
+    rim.append(row);face.append(rim);
+  }
   function half(id,value,low){
     const h=create(low?'half low':'half'), f=create('face'), label=document.createElement('span');
+    if(id==='stationCode'){codeFace(f,value,low);h.append(f);return h}
     if(id==='kind')h.dataset.kind=value;
     if(id==='route')h.style.color=lineInk(value);
     writeLabel(label,id,value);f.append(label);
@@ -118,7 +168,7 @@ window.Board=(()=>{
   }
   function fit(el){
     const leaf=el.firstElementChild;
-    if(!leaf?.clientWidth)return;
+    if(el.id==='stationCode'||!leaf?.clientWidth)return;
     const width=leaf.clientWidth-Math.min(16,Math.max(6,leaf.clientWidth*.087));
     const height=leaf.clientHeight-1;
     const labels=[];
@@ -148,16 +198,29 @@ window.Board=(()=>{
   // The pointer is per display. A retargeted animation starts at its last
   // completed leaf, never at a future destination that was still in flight.
   function change(id,value,kana=''){
-    const el=$(id),deck=decks[id];value=String(value??'');
-    if(el.dataset.value===value && el.dataset.kana===kana)return;
-    el.dataset.kana=kana;
+    const el=$(id),deck=decks[id],isCode=id==='stationCode';
+    if(isCode){
+      if(el._entry===value)return;
+      el._entry=value;
+    }else{
+      value=String(value??'');
+      if(el.dataset.value===value && el.dataset.kana===kana)return;
+      el.dataset.kana=kana;
+    }
     if(id==='route')el.parentElement.style.color=lineInk(value);
     if(deck===stationDeck)addStation(value,kana);
-    // There are only two physical number leaves. The digits change in place.
-    const faceOf=v=>deck===numbers&&v?'号':v;
+    // A number or station code can change without changing its physical leaf.
+    const faceOf=v=>isCode&&v?v.frame:deck===numbers&&v?'号':v;
     if(!deck.includes(faceOf(value)))deck.push(faceOf(value));
     const old=el._shown;
-    el.dataset.value=value;el.setAttribute('aria-label',value||'空欄');
+    el.dataset.value=isCode&&value?value.code:value;
+    el.setAttribute('aria-label',isCode?(value?'駅番号 '+value.code:'駅番号なし'):value||'空欄');
+    if(isCode&&value&&old&&old.frame===value.frame&&!el._cancel){
+      const rows=el.querySelectorAll('.codeRow');
+      codeRow(rows[0],value.top);codeRow(rows[1],value.bottom);
+      el._shown=value;
+      return;
+    }
     if(deck===numbers&&old&&value&&!el._cancel){
       for(const digits of el.querySelectorAll('.trainDigits'))paint(digits,numberText(value));
       el._shown=value;
@@ -171,7 +234,7 @@ window.Board=(()=>{
     // All station displays use the same cyclic deck. Long changes compress
     // travel time for the passenger view. The inspector can step every leaf.
     const a=deck.indexOf(faceOf(old)),delta=(deck.indexOf(faceOf(value))-a+deck.length)%deck.length;
-    const turns=Math.min(deck===stationDeck?14:6,delta);
+    const turns=isCode?1:Math.min(deck===stationDeck?14:6,delta);
     const duration=id==='sampleFlap'?100:turns<=2?160:Math.max(65,Math.min(115,980/turns));
     let timeout, i=0,prior=old;
     el._cancel=()=>{clearTimeout(timeout);el._cancel=null};
