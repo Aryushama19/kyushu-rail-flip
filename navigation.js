@@ -8,6 +8,45 @@
   const valid = (lat, lon) => Number.isFinite(lat) && Math.abs(lat) <= 90 &&
     Number.isFinite(lon) && Math.abs(lon) <= 180;
 
+  // Display only. Never feed a projected position back into locate() or status().
+  function meterMotion() {
+    let leg;
+    const maxAge = 1250;
+    function sample(now) {
+      if (!leg) return null;
+      const {km, speed, start, from, blend, horizon, limit} = leg;
+      const elapsed = Math.max(0, now - start);
+      const t = blend ? Math.min(1, elapsed / blend) : 1;
+      const shownSpeed = speed == null || from.speed == null ? speed :
+        from.speed + (speed - from.speed) * t;
+      // Start exactly where the previous frame left off. Absorb the GPS
+      // correction while travelling at the latest measured speed.
+      // A late fix can leave less time than the speed transition. Finish
+      // correcting the position before travel freezes to avoid rolling back.
+      const progress = horizon && horizon < blend ? Math.min(1, elapsed / horizon) : t;
+      const travel = (speed || 0) * Math.min(elapsed, horizon) / 3600000;
+      const pos = km + travel + (from.km - km) * (1 - progress);
+      return {km: clamp(pos, from.km, limit), speed: shownSpeed,
+        active: elapsed < Math.max(blend, horizon)};
+    }
+    function update(fix, stopKm, now, age = 0) {
+      const {km, speed} = fix;
+      const gap = leg ? now - leg.start : Infinity;
+      // Stop extrapolating just beyond one normal GPS interval. A cached
+      // position must not start a new prediction window.
+      const horizon = speed > 0 ? clamp(maxAge - age, 0, maxAge) : 0;
+      const continuous = leg && gap >= 0 && gap <= 2500 && age < maxAge && speed !== 0 &&
+        km >= leg.km && km - leg.km <= .35;
+      const from = continuous ? sample(now) : {km, speed};
+      const blend = continuous ? clamp(gap * .9, 100, 900) : 0;
+      // Keep at least one displayed distance step before the next call,
+      // unless a real fix has already placed the train closer.
+      const limit = Math.max(km, stopKm - .01);
+      leg = {km, speed, start: now, from, blend, horizon, limit};
+    }
+    return {update, sample, reset() { leg = null; }};
+  }
+
   function build(route, stops) {
     const stations = route.stations;
     if (!stations?.length || !stops?.length || stops.some((i, j) =>
@@ -157,5 +196,5 @@
     return { km, locate, status, reset, pointAt, approachKm };
   }
 
-  root.RailNav = { build };
+  root.RailNav = { build, meterMotion };
 })(window);

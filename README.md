@@ -29,6 +29,8 @@
 
 距離計、時計、速度計は16セグで、各桁の右下に小数点があります。距離は小数2桁、速度は小数1桁、時計は日本時間でミリ秒まで表示します。単位の「KM」「KM/H」は数字と同じ幅と高さで表示します。駅名のローマ字や乗換案内の英字は従来の書体です。
 
+GPS案内では、測位の合間も速度計と3つの距離計を毎秒約30回更新します。速度は最新の値まで最長0.9秒かけて変わります。距離は直近の速度を使って測位から最長1.25秒先まで推定し、次の測位で少しずつ補正します。停車中や速度が分からない間は位置を先へ進めません。駅名や乗換案内の切り替えには受信した位置と速度を使います。
+
 0は斜線入り、1は右上に斜めの線を加え、7は上の横線から左下へ斜めに下ろします。6の上線と9の下線は点灯しません。
 
 ## 接近表示と乗換案内
@@ -107,7 +109,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 node --test tests/*.test.*
 ```
 
-Playwright と Chromium がある環境では、`node tests/ride.browser.cjs` で乗車候補の起動・選択と位置情報のエラー処理、`node tests/transfers.browser.cjs` で乗換案内の表示と非表示、`node tests/onward.browser.cjs` で乗継候補と列車の選択、`node tests/flaps.browser.cjs` でフリップの配置と色、`node tests/digits.browser.cjs` で16セグの字形・小数点・単位の幅と色、`node tests/official.browser.cjs` で公式時刻表の画面遷移とオフライン時の再試行を確認できます。必要に応じて `CHROMIUM_PATH` に Chromium の実行ファイルを指定できます。
+Playwright と Chromium がある環境では、`node tests/ride.browser.cjs` で乗車候補の起動・選択と位置情報のエラー処理、`node tests/motion.browser.cjs` でGPS測位の合間の計器表示と停車・受信復帰、`node tests/transfers.browser.cjs` で乗換案内の表示と非表示、`node tests/onward.browser.cjs` で乗継候補と列車の選択、`node tests/flaps.browser.cjs` でフリップの配置と色、`node tests/digits.browser.cjs` で16セグの字形・小数点・単位の幅と色、`node tests/official.browser.cjs` で公式時刻表の画面遷移とオフライン時の再試行を確認できます。必要に応じて `CHROMIUM_PATH` に Chromium の実行ファイルを指定できます。
 
 ## JRの参考時刻の更新
 

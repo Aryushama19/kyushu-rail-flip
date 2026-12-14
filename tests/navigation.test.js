@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {};
 require('../navigation.js');
-const { build } = window.RailNav;
+const { build, meterMotion } = window.RailNav;
 
 const route = {
   stations: [['A', 33, 130], ['B', 33.01, 130], ['C', 33.02, 130], ['D', 33.04, 130]]
@@ -14,6 +14,52 @@ function fix(lat, speed = null, timestamp = 0, accuracy = 8, lon = 130) {
 function near(actual, expected, tolerance = .001) {
   assert.ok(Math.abs(actual - expected) < tolerance, actual + ' vs ' + expected);
 }
+
+test('計器は実測値を変えずに補間し、途中で次の測位が入っても表示を連続させる', () => {
+  const m = meterMotion();
+  const fix = Object.freeze({km: 1, speed: 180});
+  m.update(fix, 8, 0);
+  near(m.sample(1000).km, 1.05);
+  m.update({km: 1.06, speed: 187.2}, 8, 1000);
+  near(m.sample(1000).km, 1.05);
+  const midway = m.sample(1450);
+  near(midway.speed, 183.6);
+  near(midway.km, 1.0784);
+  m.update({km: 1.08, speed: 162}, 8, 1450);
+  assert.deepEqual(m.sample(1450), midway);
+  near(m.sample(1900).speed, 162);
+  m.reset();
+  assert.equal(m.sample(2000), null);
+});
+
+test('遅れて届いた測位で残距離が逆戻りせず、受信が途切れても進み続けない', () => {
+  const m = meterMotion();
+  m.update({km: 0, speed: 288}, 8, 0);
+  m.update({km: .032, speed: 288}, 8, 1000, 600);
+  let last = .08;
+  for (let t = 1000; t <= 2000; t += 10) {
+    const {km} = m.sample(t);
+    assert.ok(km >= last && km <= .084001);
+    last = km;
+  }
+  assert.equal(m.sample(2000).active, false);
+  near(m.sample(20000).km, .084);
+  m.update({km: 2, speed: 72}, 8, 20000, 3000);
+  near(m.sample(22000).km, 2);
+});
+
+test('次の停車駅を予測で越えず、停車中・速度不明時は先へ進めない', () => {
+  const m = meterMotion();
+  m.update({km: .95, speed: 216}, 1, 0);
+  near(m.sample(1500).km, .99);
+  m.update({km: .998, speed: 20}, 1, 1500);
+  near(m.sample(2900).km, .998);
+  m.update({km: 1, speed: 0}, 1, 2900);
+  assert.deepEqual(m.sample(2900), {km: 1, speed: 0, active: false});
+  near(m.sample(6000).km, 1);
+  m.update({km: 1.1, speed: null}, 8, 6000);
+  assert.deepEqual(m.sample(7500), {km: 1.1, speed: null, active: false});
+});
 
 test('線形補間と折り返し方向', () => {
   const stations = [['A',33,130], ['B',33.01,130.01]];

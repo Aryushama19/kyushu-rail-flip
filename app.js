@@ -3,6 +3,8 @@
 const $=id=>document.getElementById(id), $q=s=>document.querySelector(s);
 const {change,digital,decks}=Board;
 const transfers=Transfers.create();
+const motion=RailNav.meterMotion();
+let movingMeters=null;
 const modal=$('modal'), body=$('body'), geo=$('geo');
 const setIcon=(b,n)=>b.querySelector('use').setAttribute('href','#'+n);
 const title=(b,t)=>{b.title=t;b.setAttribute('aria-label',t)};
@@ -148,8 +150,8 @@ function updateMode(){
   const pause=$('pauseBtn');setIcon(pause,paused||finished?'play':'pause');title(pause,finished?'もう一度走行':paused?'再生':'一時停止');
   $('advance').disabled=finished;
 }
-function draw(){
-  const unknown=mode==='gps'&&(!lastFix||badGPS), a=nav.status(km,speed);
+function draw(a=nav.status(km,speed)){
+  const unknown=mode==='gps'&&(!lastFix||badGPS);
   // Once announced, keep the same approach through braking.
   if(unknown||a.at||a.next!==approaching)approaching=null;
   if(!unknown&&a.soon)approaching=a.next;
@@ -170,15 +172,23 @@ function draw(){
     if(n)$('stop'+n).previousElementSibling.classList.toggle('empty',!valid);
   }
   const current=a.at?nav.km[stops[a.next]]:km;
+  if(!unknown&&typeof target!=='object'&&target<stops[a.next]&&nav.km[target]<current-.095){
+    target=stops[Math.min(stops.length-1,next+2)];updateTarget();remember();
+  }
+  drawMeters(a,unknown);
+}
+// The animated readings never select a stop, route, target or connection.
+function drawMeters(a,unknown,now=performance.now()){
+  const reading=mode==='gps'&&!unknown?motion.sample(now):{km,speed};
+  movingMeters=reading.active?a:null;
+  const next=a.at?a.next+1:a.next;
+  const current=a.at?nav.km[stops[a.next]]:reading.km;
   const dist=(i,extra=0)=>unknown?'---.--':Math.max(0,(nav.km[i]??current)-current+extra).toFixed(2).padStart(6,' ');
   digital('nextkm',journey.through&&next>=stops.length?'---.--':dist(stops[next]));
   const external=typeof target==='object';
   const custom=external&&!unknown?StationPicker.distance(nav.pointAt(current),target).toFixed(2).padStart(6,' '):dist(target);
   digital('customkm',custom);digital('endkm',dist(end(stops),extraKm));
-  digital('kmh',unknown||!Number.isFinite(speed)?'---.-':Math.abs(speed).toFixed(1).padStart(5,' '));
-  if(!external&&target<stops[a.next]&&nav.km[target]<current-.095&&!unknown){
-    target=stops[Math.min(stops.length-1,next+2)];updateTarget();digital('customkm',dist(target));remember();
-  }
+  digital('kmh',unknown||!Number.isFinite(reading.speed)?'---.-':Math.abs(reading.speed).toFixed(1).padStart(5,' '));
 }
 function arrive(i){
   km=nav.km[stops[i]];speed=0;dwell=4.8;
@@ -201,10 +211,12 @@ function demo(dt,t){
   else{km+=step;draw()}
 }
 function frame(t){
-  if(t-lastFrame>=100){
+  // Use elapsed time even when a slow frame skips an instrument refresh.
+  if(Math.floor(t*30/1000)!==Math.floor(lastFrame*30/1000)){
     const dt=Math.min(.4,(t-lastFrame)/1000);lastFrame=t;
     if(mode==='demo'&&!paused&&!finished&&!modal.open)demo(dt,t);
     if(mode==='gps'&&!badGPS&&lastFix&&Date.now()-lastFix>20000)gpsWaiting('測位が途切れました。受信が戻ると表示を再開します。');
+    else if(movingMeters)drawMeters(movingMeters,false,t);
   }
   requestAnimationFrame(frame);
 }
@@ -220,9 +232,11 @@ $('advance').onclick=()=>{
 };
 function stopGPS(){
   if(watch!==null)navigator.geolocation.clearWatch(watch);
+  motion.reset();movingMeters=null;
   watch=null;lastFix=0;badGPS=false;token++;
 }
 function gpsWaiting(message){
+  motion.reset();
   badGPS=true;showMessage(message);draw();updateMode();
 }
 function startGPS(initialFix){
@@ -236,7 +250,11 @@ function startGPS(initialFix){
       gpsWaiting(p.accuracy>250?'測位精度が不足しています。窓際など電波の届きやすい場所でお試しください。':'選択区間から離れています。「列車設定」で現在の路線と乗車区間を確認してください。');
       return;
     }
-    km=p.km;speed=p.speed;lastFix=Date.now();badGPS=false;showMessage('');draw();updateMode();
+    km=p.km;speed=p.speed;lastFix=Date.now();badGPS=false;
+    const state=nav.status(km,speed);
+    const age=Number.isFinite(position.timestamp)?Math.max(0,lastFix-position.timestamp):0;
+    motion.update(p,nav.km[stops[state.next]],performance.now(),age);
+    showMessage('');draw(state);updateMode();
     geo.title='GPSを停止（測位精度 約'+Math.round(p.accuracy)+'m）';
   };
   if(initialFix)update(initialFix);
@@ -479,6 +497,7 @@ $('about').onclick=()=>{
   <p>「列車設定」で路線・乗車駅・行先を選び、実際の停車駅にチェックを入れます。「駅別時刻表」では駅と路線、方面、乗車日を選び、発車分を押すと停車駅と時刻を確認できます。「この列車を選択」で案内に反映します。設定後に「GPSを使う」を押し、位置情報を許可してください。</p>
   <p>位置と速度は端末内で計算します。GPSの座標や移動履歴を保存、送信する機能はありません。乗車設定と追加した時刻表はこのブラウザに保存されます。</p>
   <h3>フリップと計器</h3>
+  <p>GPSの測位の合間は、速度計と3つの距離計に推定値を表示します。位置の推定は測位から最長1.25秒までです。駅名や乗換案内は受信した位置をもとに切り替えます。</p>
   <p>「まもなく」は現在の速度で約50秒走る距離を目安に表示します。短い駅間では中間地点を過ぎてから切り替わります。</p>
   <p>乗換駅で「まもなく」になると、時計と速度の上に白い液晶が出ます。上段は乗換路線、下段は乗継候補の発車時刻・列車・行先・待ち時間です。複数のページがあるときは4秒ごとに切り替わります。液晶を押すと手動でページを送れます。「非表示」でその駅の案内を閉じられます。</p>
   <p>赤い「0分」は同じ分の発車です。終点で同じ路線を先へ進む列車は短い乗継も自動表示します。画面下の「乗継」で「乗継時間」を「0分以上」にすると、他路線の同時刻発も候補に含めます。遅れやホーム間の移動時間は反映されません。接続は駅でご確認ください。</p>
