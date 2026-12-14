@@ -43,18 +43,23 @@ test('欠番、接尾文字、ゼロの有無、全半角を区別して表示�
   assert.equal(get('西鉄貝塚線','貝塚'),'NK01');
 });
 
-test('長崎電軌の13Aは下段だけに収め、同じ枠では3桁分を確保する',()=>{
+test('同じ色・形の長崎電軌でも2桁札と3桁札を分け、2桁同士は同じ札を使う',()=>{
   const special=StationCodes.lookup('長崎電軌1系統','昭和町通');
   const next=StationCodes.lookup('長崎電軌1系統','住吉');
   assert.equal(special.top,'');
   assert.equal(special.bottom,'13A');
   assert.equal(special.frame.columns,3);
-  assert.equal(special.frame,next.frame);
+  const before=StationCodes.lookup('長崎電軌1系統','千歳町');
+  assert.equal(before.frame.columns,2);
+  assert.equal(before.frame,next.frame);
+  assert.notEqual(special.frame,next.frame);
+  assert.equal(special.frame.shape,next.frame.shape);
+  assert.equal(special.frame.color,next.frame.color);
   assert.equal(StationCodes.lookup('鹿児島本線','小倉').frame.columns,2);
 });
 
-test('すべての駅番号を各枠の最大桁数で表示できる',()=>{
-  const covered=new Set(),maxima=new Map();
+test('すべての駅番号が桁数に対応した固定の札を使う',()=>{
+  const covered=new Set();
   for(const line of Routes){
     for(const [i,[name]] of line.stations.entries()){
       for(const neighbor of [line.stations[i-1],line.stations[i+1]]){
@@ -67,11 +72,10 @@ test('すべての駅番号を各枠の最大桁数で表示できる',()=>{
         assert.match(entry.frame.color,/^#[0-9a-f]{6}$/i);
         assert.match(entry.top,/^[A-Z0-9]*$/);
         assert.match(entry.bottom,/^[A-Z0-9]+$/);
-        maxima.set(entry.frame,Math.max(maxima.get(entry.frame)||2,entry.top.length,entry.bottom.length));
+        assert.equal(entry.frame.columns,Math.max(2,entry.top.length,entry.bottom.length));
         assert.equal(entry.top+entry.bottom,entry.code);
       }
     }
   }
   assert.equal(covered.size,622);
-  for(const [frame,n] of maxima)assert.equal(frame.columns,n);
 });

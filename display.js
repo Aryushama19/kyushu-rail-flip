@@ -125,23 +125,28 @@ window.Board=(()=>{
     G:'ACDEF',H:'BCEFG',I:'ADL',J:'BCDE',K:'EFIJ',N:'BCEFHJ',
     O:'ABCDEF',R:'ABEFGJ',T:'AL'
   };
-  function codeRow(row,chars,columns){
-    row.classList.toggle('empty',!chars);
-    row.classList.toggle('wide',(chars.length||columns)>2);
+  function makeCodeRow(columns){
+    const row=create('codeRow');
+    if(columns>2)row.classList.add('wide');
+    const ns='http://www.w3.org/2000/svg';
     for(let i=0;i<columns;i++){
-      let cell=row.children[i];
-      if(!cell){
-        const ns='http://www.w3.org/2000/svg';
-        cell=document.createElementNS(ns,'svg');
-        cell.setAttribute('viewBox','0 0 32 52');
-        cell.setAttribute('preserveAspectRatio','none');
-        cell.classList.add('codeDigit');
-        for(const d of Object.values(codeBars)){
-          const path=document.createElementNS(ns,'path');
-          path.setAttribute('d',d);cell.append(path);
-        }
-        row.append(cell);
+      const cell=document.createElementNS(ns,'svg');
+      cell.setAttribute('viewBox','0 0 32 52');
+      cell.setAttribute('preserveAspectRatio','none');
+      cell.classList.add('codeDigit');
+      for(const d of Object.values(codeBars)){
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d',d);cell.append(path);
       }
+      row.append(cell);
+    }
+    return row;
+  }
+  // A lit pattern may change in place, but a different layout must flip in.
+  function paintCodeRow(row,chars){
+    row.classList.toggle('empty',!chars);
+    for(let i=0;i<row.children.length;i++){
+      const cell=row.children[i];
       const ch=chars[i]||' ';
       if(cell.dataset.char===ch)continue;
       cell.dataset.char=ch;
@@ -154,8 +159,8 @@ window.Board=(()=>{
     if(!entry)return;
     const rim=create('codeFrame '+entry.frame.shape);
     rim.style.setProperty('--rim',entry.frame.color);
-    const row=create('codeRow');
-    codeRow(row,low?entry.bottom:entry.top,entry.frame.columns);
+    const row=makeCodeRow(entry.frame.columns);
+    paintCodeRow(row,low?entry.bottom:entry.top);
     rim.append(row);face.append(rim);
   }
   function half(id,value,low){
@@ -219,8 +224,8 @@ window.Board=(()=>{
     el.setAttribute('aria-label',isCode?(value?'駅番号 '+value.code:'駅番号なし'):value||'空欄');
     if(isCode&&value&&old&&old.frame===value.frame&&!el._cancel){
       const rows=el.querySelectorAll('.codeRow');
-      codeRow(rows[0],value.top,value.frame.columns);
-      codeRow(rows[1],value.bottom,value.frame.columns);
+      paintCodeRow(rows[0],value.top);
+      paintCodeRow(rows[1],value.bottom);
       el._shown=value;
       return;
     }

@@ -3,17 +3,22 @@ window.StationCodes=(()=>{
   'use strict';
   const frames=[''],index=new Map();
   const key=text=>text.normalize('NFKC').replace(/\s+/g,'');
+  // Each shape, color and column count identifies a separate physical leaf.
+  function getFrame(shape,color,columns){
+    const found=frames.find(f=>f.shape===shape&&f.color===color&&f.columns===columns);
+    if(found)return found;
+    const frame=Object.freeze({shape,color,columns});
+    frames.push(frame);
+    return frame;
+  }
   function add(line,top,first,names,shape,color,width=2){
-    let frame=frames.find(f=>f.shape===shape&&f.color===color);
-    if(!frame){frame={shape,color,columns:2};frames.push(frame)}
     const id=key(line);
     if(!index.has(id))index.set(id,new Map());
     const stations=index.get(id),group=names.split(' ').map(key);
     group.forEach((name,i)=>{
       if(name==='_')return; // Reserved or retired number.
       const bottom=typeof first==='string'?first:String(first+i).padStart(width,'0');
-      // Each physical frame carries enough cells for its longest entry.
-      frame.columns=Math.max(frame.columns,top.length,bottom.length);
+      const frame=getFrame(shape,color,Math.max(2,top.length,bottom.length));
       if(!stations.has(name))stations.set(name,[]);
       stations.get(name).push({frame,top,bottom,code:top+bottom,group});
     });

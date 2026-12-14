@@ -58,9 +58,9 @@ const {chromium}=require('playwright');
       await step();await check('JF','01'); // 小倉・日豊本線
       await step();await check(); // 大分
       const tram=name=>page.evaluate(n=>Board.change('stationCode',StationCodes.lookup('長崎電軌1系統',n)),name);
-      await tram('千歳町');await check('','13',3);
+      await tram('千歳町');await check('','13');
       await tram('昭和町通');await check('','13A',3);
-      await tram('住吉');await check('','12',3);
+      await tram('住吉');await check('','12');
       await page.evaluate(()=>{
         const r=Routes.find(r=>r.id==='line-99928');
         chooseTrip({routeId:r.id,company:r.company,kind:'普通',stops:r.stations,destination:r.stations.at(-1)[0]},0);
@@ -103,6 +103,27 @@ const {chromium}=require('playwright');
     await settled();await check('JF','01');
     assert.equal(await turn('博多','福岡市地下鉄空港線'),2); // square to circle
     await settled();await check('K','11');
+    // Same rim, separate physical leaves. Both changes must turn forwards.
+    const tramLine='長崎電軌１系統';
+    await turn('千歳町',tramLine);await settled();await check('','13');
+    const size=()=>page.locator('#stationCode').boundingBox();
+    const housing=await size();
+    for(const [name,code,from,to] of [['昭和町通','13A',2,3],['住吉','12',3,2]]){
+      const halves=await page.evaluate(([line,n])=>{
+        Board.change('stationCode',StationCodes.lookup(line,n));
+        return Array.from(document.querySelectorAll('#stationCode .turn'),half=>{
+          const low=half.classList.contains('low');
+          const frames=half.getAnimations()[0].effect.getKeyframes();
+          return [low,half.querySelectorAll('.codeDigit').length,frames[low?0:1].transform];
+        });
+      },[tramLine,name]);
+      assert.deepEqual(halves,[[false,from,'rotateX(-90deg)'],[true,to,'rotateX(90deg)']]);
+      await settled();await check('',code,to);
+      assert.deepEqual(await size(),housing);
+    }
+    assert.equal(await turn('赤迫',tramLine),0); // 12 to 11 stays on the two-digit leaf
+    await check('','11');
+    assert.deepEqual(await size(),housing);
     assert.equal(await turn(''),2);
     await settled();await check();
     assert.deepEqual(errors,[]);
